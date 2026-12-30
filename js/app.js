@@ -638,7 +638,8 @@ $('esporta').onclick = async () => {
   const data = JSON.stringify({ app: 'bomber', versione: 3, creato: new Date().toISOString(), partite, impegni, infortuni, profilo: stato.profilo });
   if (!(await salvaFile(`bomber-backup-${S.oggi()}.json`, data, 'application/json'))) return;
   stato.backup = S.oggi();
-  registra(); mostraBackup();
+  stato.salvate = partite.map(p => p.id);
+  registra(); tutto();
   avvisa(`Backup pronto: ${quanti(partite.length, 'partita', 'partite')}. Controlla che il file sia tra i download.`);
 };
 $('file-backup').onchange = async e => {
@@ -654,20 +655,22 @@ $('file-backup').onchange = async e => {
   } catch (x) { return avvisa(x.message); }
   const mie = stato.partite.filter(p => !p.esempio).length;
   if (!(await conferma(`Il backup contiene ${quanti(b.partite.length, 'partita', 'partite')}. Prenderà il posto di quello che c’è ora su questo telefono (${quanti(mie, 'partita', 'partite')}), profilo, calendario e infortuni compresi.`, 'Importa'))) return;
-  const prima = { ...fotografa(), profilo: stato.profilo };
-  Object.assign(stato, b);
+  const prima = { ...fotografa(), profilo: stato.profilo, salvate: stato.salvate };
+  Object.assign(stato, b, { salvate: b.partite.map(p => p.id) });
   if (!registra()) Object.assign(stato, prima);
   else avvisa('Backup importato.', () => { Object.assign(stato, prima); registra(); ricarica(); });
   ricarica();
 };
 $('cancella-tutto').onclick = async () => {
   if (!(await conferma('Cancello partite, calendario, infortuni, profilo e foto? Senza un backup non si recuperano.', 'Cancella tutto'))) return;
-  Object.assign(stato, { partite: [], impegni: [], infortuni: [], profilo: S.pulisciProfilo(), backup: null });
+  Object.assign(stato, { partite: [], impegni: [], infortuni: [], profilo: S.pulisciProfilo(), backup: null, salvate: [] });
   registra(); ricarica();
   avvisa('Ho cancellato tutto.');
 };
 function mostraBackup() {
-  $('ultimo-backup').textContent = stato.backup ? `Ultimo backup da questo telefono: ${S.dataItaliana(stato.backup)}.` : 'Non hai ancora fatto un backup.';
+  $('ultimo-backup').textContent = stato.backup ? `Ultimo backup da questo telefono: ${S.dataItaliana(stato.backup)}.` : stato.salvate.length ? 'Hai ripreso i dati da un backup.' : 'Non hai ancora fatto un backup.';
+  const n = S.daSalvare(stato);
+  if (n) $('ultimo-backup').textContent += ` ${n === 1 ? '1 partita non è' : n + ' partite non sono'} in nessun backup.`;
 }
 
 /* ---------- Avvio ---------- */

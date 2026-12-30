@@ -57,3 +57,8 @@ test('voto deciso dall’app', () => {
   assert.equal(v(['azione'], { rossi: 1, rigoriSbagliati: 1 }), 4.5); assert.equal(v(Array(9).fill('azione')), 10); assert.equal(v([], { rigoriSbagliati: 9 }), 1);
   assert.equal(S.votoDi({ voto: 5, reti: [] }), 5); for (const p of S.esempi()) assert.equal(p.voto, null);
 });
+
+test('partite non ancora in un backup: gli esempi non contano', () => {
+  assert.equal(S.daSalvare({ partite: [{ id: 'a' }, { id: 'b' }, { id: 'c', esempio: true }], salvate: ['a'] }), 1);
+  assert.equal(S.daSalvare({ partite: [{ id: 'a' }], salvate: ['a', 'z'] }), 0);
+});

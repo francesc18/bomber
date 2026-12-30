@@ -181,3 +181,5 @@ dialog form>label{margin-top:12px}dialog details .due{margin-top:12px}dialog det
 #o-esito{font-size:18px}
 .grafico .stop{fill:#fbdcdc}.grafico .singola{fill:#9aa1b3}.grafico .asta{stroke:#9aa1b3}#g-forma{height:240px}
 @media(min-width:760px){.colonne{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}}
+
+.attenzione{background:var(--giallo);border-radius:12px;padding:16px 18px;margin:12px 0}.attenzione h3{margin:0 0 6px;font-size:22px}.attenzione ol{margin:6px 0}.attenzione p{margin:6px 0 0;font-weight:600}

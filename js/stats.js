@@ -28,6 +28,8 @@ export const MESI_INTERI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
 export const golPartita = p => p.reti.length;
+// Partite inserite che non sono in nessun backup fatto o importato su questo telefono.
+export const daSalvare = ({ partite, salvate }) => { const s = new Set(salvate); return partite.filter(p => !p.esempio && !s.has(p.id)).length; };
 export const ordina = ps => [...ps].sort((a, b) => b.data.localeCompare(a.data) || b.creata - a.creata);
 
 export function oggi(d = new Date()) {

@@ -1,6 +1,6 @@
 // Tiene sul telefono una copia completa dell'app: si apre subito e anche senza rete.
 // VERSIONE cambia a ogni modifica dei file (npm run versione): così i telefoni si accorgono della novità.
-const VERSIONE = '1c25d47ba8';
+const VERSIONE = 'd164907413';
 const CACHE = 'bomber-' + VERSIONE;
 const FILE = [
   './', 'css/stile.css', 'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png', 'icone/icona-apple-180.png', 'icone/icona.svg',

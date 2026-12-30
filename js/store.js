@@ -16,7 +16,7 @@ export function carica() {
     }
   } catch { problema = 'Questo browser non permette di salvare dati: chiudendo la pagina si perdono.'; }
   const partite = Array.isArray(d?.partite) ? d.partite.map(pulisciPartita).filter(Boolean) : [];
-  return { stato: { partite, ...pulisciAgenda(d), profilo: pulisciProfilo(d?.profilo), backup: typeof d?.backup === 'string' ? d.backup : null }, problema };
+  return { stato: { partite, ...pulisciAgenda(d), profilo: pulisciProfilo(d?.profilo), backup: typeof d?.backup === 'string' ? d.backup : null, salvate: Array.isArray(d?.salvate) ? d.salvate.filter(x => typeof x === 'string') : [] }, problema };
 }
 export function salva(stato) {
   try { localStorage.setItem(K, JSON.stringify(stato)); return true; } catch { return false; }
