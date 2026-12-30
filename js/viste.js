@@ -2,6 +2,8 @@
 import * as S from './stats.js';
 import * as A from './agenda.js';
 import { num, quanti } from './grafici.js';
+import { forma } from './analisi.js';
+import { NOMI_FORMA } from './pagine.js';
 import { disegnaCampo, segno, cerchioPosizione } from './campo.js';
 
 export function avviaAgenda({ $, h, stato, registra, avvisa, salvaFile, viaEsempi, fotografa, apri, golAssist, descriviReti, scelte, filtro, tutto }) {
@@ -113,11 +115,12 @@ export function avviaAgenda({ $, h, stato, registra, avvisa, salvaFile, viaEsemp
   /* ---------- In Home ---------- */
   function mostraPromemoria() {
     const oggi = S.oggi(), vivi = stato.impegni.filter(i => !i.saltata), prossima = A.perData(vivi.filter(i => i.data >= oggi))[0], arretrate = vivi.filter(i => i.data < oggi).length;
-    const stop = A.fermo(stato.infortuni, oggi), vai = (testo, dove) => h('a', { href: '#' + dove, textContent: testo });
+    const fo = forma(stato.partite), stop = A.fermo(stato.infortuni, oggi), vai = (testo, dove) => h('a', { href: '#' + dove, textContent: testo });
     $('promemoria').replaceChildren(
       ...(stop ? [h('li', {}, h('h3', { textContent: 'Sei fermo per infortunio' }), riga(`${stop.tipo}, ${stop.zona.toLowerCase()}, da ${quanti(A.giorniFermo(stop), 'giorno', 'giorni')}.${A.fineStop(stop) ? ` Rientro previsto: ${S.dataItaliana(stop.rientro)}.` : ''}`), vai('Apri l’infermeria', 'infermeria'))] : []),
       ...(arretrate ? [h('li', {}, h('h3', { textContent: arretrate === 1 ? 'Una partita da completare' : `${arretrate} partite da completare` }), riga('Inserisci com’è andata, così le statistiche si aggiornano.'), vai('Completa', 'calendario'))] : []),
-      ...(prossima ? [h('li', {}, h('h3', { textContent: 'Prossima partita' + (prossima.avversario ? ': ' + prossima.avversario : '') }), riga([quando(prossima), 'calcio a ' + prossima.campo, prossima.luogo].filter(Boolean).join(' · ')), vai('Apri il calendario', 'calendario'))] : []));
+      ...(prossima ? [h('li', {}, h('h3', { textContent: 'Prossima partita' + (prossima.avversario ? ': ' + prossima.avversario : '') }), riga([quando(prossima), 'calcio a ' + prossima.campo, prossima.luogo].filter(Boolean).join(' · ')), vai('Apri il calendario', 'calendario'))] : []),
+      ...(!stop && NOMI_FORMA[fo.stato] ? [h('li', {}, h('h3', { textContent: 'La tua forma: ' + NOMI_FORMA[fo.stato].toLowerCase() }), riga(`Indice ${num(fo.ora, 0)} su 100, di solito ${num(fo.solito, 0)}.`), vai('Vedi l’andamento', 'forma'))] : []));
   }
 
   /* ---------- Infermeria ---------- */

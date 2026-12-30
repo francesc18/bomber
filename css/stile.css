@@ -171,3 +171,13 @@ dialog form>label{margin-top:12px}dialog details .due{margin-top:12px}dialog det
   .mappa{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}.terreno{max-width:420px}
   #cal-giorni button{min-height:72px}
 }
+
+#sotto{overflow-x:auto;overflow-y:hidden;flex-shrink:0;scrollbar-width:none}#sotto a{flex-shrink:0;padding:0 11px}
+.colonne{display:grid;gap:32px}.colonne h3{margin:20px 0 6px;font-size:24px}.colonne>div>h3:first-child{margin-top:0}.colonne table{margin-top:10px}.colonne td{overflow-wrap:anywhere}.colonne th select{min-width:84px}
+#v-previsioni .colonne{margin-top:16px}
+#forma-stato{font:800 64px/1 "Barlow Condensed",sans-serif;margin:12px 0}#forma-stato.forma-forma{color:#0b7a3e}#forma-stato.forma-calo{color:#a11220}#forma-stato.forma-stabile{color:var(--azzurro)}#forma-stato.forma-pochi{font-size:36px}
+#forma-testo{font-size:18px}
+#prev-numeri{gap:32px;margin:10px 0 8px}#prev-numeri div{display:flex;flex-direction:column-reverse}#prev-numeri dd{font-size:56px}#prev-numeri dt{font-size:16px}
+#o-esito{font-size:18px}
+.grafico .stop{fill:#fbdcdc}.grafico .singola{fill:#9aa1b3}.grafico .asta{stroke:#9aa1b3}#g-forma{height:240px}
+@media(min-width:760px){.colonne{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px}}

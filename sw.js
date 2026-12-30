@@ -1,6 +1,6 @@
 // Permette di aprire l'app senza rete. Con la rete usa sempre la versione più recente.
-const CACHE = 'bomber-8';
-const FILE = ['./', 'css/stile.css', 'js/app.js', 'js/stats.js', 'js/store.js', 'js/grafici.js', 'js/omino.js', 'js/excel.js', 'js/importa.js', 'js/agenda.js', 'js/viste.js', 'js/campo.js', 'vendor/fflate.js', 'vendor/three.module.js', 'vendor/three.core.js',
+const CACHE = 'bomber-10';
+const FILE = ['./', 'css/stile.css', 'js/app.js', 'js/stats.js', 'js/store.js', 'js/grafici.js', 'js/omino.js', 'js/excel.js', 'js/importa.js', 'js/agenda.js', 'js/viste.js', 'js/analisi.js', 'js/pagine.js', 'js/campo.js', 'vendor/fflate.js', 'vendor/three.module.js', 'vendor/three.core.js',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/barlow-condensed-latin-800-normal.woff2',
   'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE))); });

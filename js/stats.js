@@ -194,6 +194,7 @@ export function eta(nascita, d = new Date()) {
   const [a, m, g] = nascita.split('-').map(Number);
   return d.getFullYear() - a - (d.getMonth() + 1 < m || (d.getMonth() + 1 === m && d.getDate() < g) ? 1 : 0);
 }
+export const pulisciObiettivo = o => (o && Number.isInteger(o.gol) && o.gol >= 1 && o.gol <= 999 && Number.isInteger(o.anno) && o.anno >= 2000 && o.anno <= 2200 ? { gol: o.gol, anno: o.anno } : null);
 export function pulisciProfilo(p) {
   p = p && typeof p === 'object' ? p : {};
   const a = p.aspetto && typeof p.aspetto === 'object' ? p.aspetto : {};
@@ -203,7 +204,7 @@ export function pulisciProfilo(p) {
     nome: testo(p.nome, 24), cognome: testo(p.cognome, 24), squadra: testo(p.squadra, 30), campionato: testo(p.campionato, 40),
     nascita: dataValida(p.nascita) && p.nascita <= oggi() ? p.nascita : null, piede: PIEDI.includes(p.piede) ? p.piede : null,
     altezza: Number.isInteger(p.altezza) && p.altezza >= 100 && p.altezza <= 230 ? p.altezza : null, carta: CARTE.includes(p.carta) ? p.carta : CARTE[0],
-    posizioni: posizioni(p.posizioni),
+    posizioni: posizioni(p.posizioni), obiettivo: pulisciObiettivo(p.obiettivo),
     ruolo: RUOLI.includes(p.ruolo) ? p.ruolo : 'Attaccante',
     numero: Number.isInteger(p.numero) && p.numero >= 1 && p.numero <= 99 ? p.numero : 9,
     foto: typeof p.foto === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.foto) ? p.foto : null,

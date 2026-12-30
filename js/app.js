@@ -2,6 +2,7 @@ import * as S from './stats.js';
 import * as A from './agenda.js';
 import { carica, salva, bozza } from './store.js';
 import { avviaAgenda } from './viste.js';
+import { avviaAnalisi } from './pagine.js';
 import { disegnaCampo, segno, puntoToccato } from './campo.js';
 import { disegna, disegnaGruppi, num, quanti } from './grafici.js';
 
@@ -345,9 +346,9 @@ function mostraProgressi() {
   $('come').replaceChildren(...(!t.gol ? [h('p', { textContent: 'Ancora nessun gol in questo periodo.' })]
     : [...S.COME.map(c => [c.nome, t.come[c.id]]), ...(ignoti ? [['Non indicato', ignoti]] : [])].map(([nome, n]) =>
       h('div', { className: 'barra' }, h('span', { textContent: nome }), h('i', {}, h('u', { style: `width:${(n / t.gol) * 100}%` })), h('b', { textContent: n })))));
-  $('titolo-andamento').textContent = { pochi: 'Come stai andando', su: 'Stai migliorando', giu: 'Stai segnando meno', stabile: 'Sei stabile' }[a.stato];
+  $('titolo-andamento').textContent = 'I tuoi gol nel tempo';
   $('testo-andamento').textContent = a.stato === 'pochi'
-    ? `Per dirti se migliori servono almeno 6 partite nel periodo scelto: ${a.mancano === 1 ? 'ne manca 1' : 'ne mancano ' + a.mancano}.`
+    ? `Per confrontare le tue ultime partite servono almeno 6 partite nel periodo scelto: ${a.mancano === 1 ? 'ne manca 1' : 'ne mancano ' + a.mancano}.`
     : `Nelle ultime ${a.n} partite hai fatto ${num(a.ora, 2)} gol a partita, nelle ${a.n} prima ${num(a.prima, 2)}.`;
   mostraGrafico();
   $('tabella').replaceChildren(...S.perMese(ps).reverse().map(m =>
@@ -670,11 +671,12 @@ function mostraBackup() {
 
 /* ---------- Avvio ---------- */
 const agenda = avviaAgenda({ $, h, stato, registra, avvisa, salvaFile, viaEsempi, fotografa, apri, golAssist, descriviReti, scelte, filtro, tutto: () => tutto() });
-function tutto() { mostraFiltri(); mostraHome(); mostraPartite(); mostraProgressi(); mostraCarta(); mostraBackup(); agenda.mostra(); }
+const analisi = avviaAnalisi({ $, h, stato, registra, filtro });
+function tutto() { mostraFiltri(); mostraHome(); mostraPartite(); mostraProgressi(); mostraCarta(); mostraBackup(); agenda.mostra(); analisi.mostra(); }
 function ricarica() { riempiProfilo(); mostraAspetto(); rifai(); tutto(); }
-const VISTE = ['home', 'partite', 'calendario', 'progressi', 'profilo', 'campo', 'infermeria', 'backup'];
+const VISTE = ['home', 'partite', 'calendario', 'progressi', 'forma', 'previsioni', 'confronti', 'profilo', 'campo', 'infermeria', 'backup'];
 // Partite e Profilo hanno più pagine, scelte dalla barra sotto il titolo.
-const PAGINE = [[['partite', 'Giocate'], ['calendario', 'Calendario']], [['profilo', 'Carta'], ['campo', 'Mappa del campo'], ['infermeria', 'Infermeria']]];
+const PAGINE = [[['partite', 'Giocate'], ['calendario', 'Calendario']], [['progressi', 'Omino'], ['forma', 'Forma'], ['previsioni', 'Previsioni'], ['confronti', 'Confronti']], [['profilo', 'Carta'], ['campo', 'Mappa del campo'], ['infermeria', 'Infermeria']]];
 function vista() {
   const v = VISTE.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   for (const x of VISTE) $('v-' + x).hidden = x !== v;
@@ -683,6 +685,8 @@ function vista() {
   $('sotto').replaceChildren(...(g ?? []).map(([k, nome]) => h('a', { href: '#' + k, textContent: nome })));
   for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + v || (a.closest('header') && g && a.getAttribute('href') === '#' + g[0][0]) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   $('filtri').hidden = ['profilo', 'backup', 'calendario', 'infermeria'].includes(v);
+  // Nelle analisi si sceglie solo il tipo di calcio.
+  for (const k of ['anno', 'mese']) $('f-' + k).parentElement.hidden = ['forma', 'previsioni', 'confronti'].includes(v);
   scrollTo(0, 0);
   if (v === 'progressi') caricaOmino();
 }

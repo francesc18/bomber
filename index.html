@@ -5,6 +5,7 @@
 <title>Bomber</title>
 <meta name="claude:search" content="App in italiano per segnare le proprie partite di calcio: gol di destro, sinistro, testa e petto, assist, tiri, minuti, cartellini e voto, per calcio a 6, 8 e 11. Mostra i gol su un omino 3D da girare e toccare, grafici a linee, barre e torta, e una carta d'identità sportiva con la propria foto. Diario del calciatore, contagol, statistiche di calcio.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b5fd0">
 <meta name="description" content="Tieni traccia delle tue partite e dei tuoi gol.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -128,6 +129,75 @@
     </div>
   </section>
 
+  <section id="v-forma" hidden>
+    <div class="foglio colonne">
+      <div>
+        <h2>La tua forma</h2>
+        <p id="forma-stato"></p>
+        <p id="forma-testo"></p>
+        <div id="forma-note"></div>
+        <details><summary>Come si calcola l’indice</summary>
+          <dl id="forma-pesi" class="elenco"></dl>
+          <p>Ogni partita prende da 0 a 100. L’indice è la media delle ultime 5, un po’ più bassa se il rendimento è altalenante. I dati che non hai inserito non contano.</p>
+          <p>Sei "In forma" o "In calo" se l’indice si allontana di almeno 5 punti dal tuo solito.</p>
+        </details>
+      </div>
+      <div id="g-forma-box">
+        <h2 id="titolo-forma">L’andamento nel tempo</h2>
+        <ul class="legenda"><li><i style="background:var(--c-destro)"></i>Indice di forma</li><li><i style="background:#9aa1b3;border-radius:50%"></i>Singola partita</li><li id="leg-stop"><i class="s-fermo"></i>Infortunio</li></ul>
+        <svg id="g-forma" class="grafico" role="img" aria-labelledby="titolo-forma"></svg>
+        <p id="lettura-forma" class="lettura" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-previsioni" hidden>
+    <div class="foglio">
+      <h2>Le tue previsioni</h2>
+      <p>Sono stime ricavate dalle partite passate, non certezze.</p>
+      <p id="prev-poche"></p>
+      <div id="prev-dati" class="colonne">
+        <div>
+          <h3>Nella prossima partita</h3>
+          <dl id="prev-numeri"></dl>
+          <h3>Nelle prossime 5 partite</h3>
+          <table><thead><tr><th></th><th>Stima</th><th>Più probabile</th></tr></thead><tbody id="prev-cinque"></tbody></table>
+          <p id="prev-base"></p>
+        </div>
+        <div>
+          <h3>Il tuo traguardo di gol</h3>
+          <div class="due"><label>Gol nell’anno <input id="o-gol" type="number" min="1" max="999" inputmode="numeric"></label>
+          <label>Anno <select id="o-anno"></select></label></div>
+          <label>Partite che pensi di giocare ancora in quell’anno <input id="o-partite" type="number" min="0" max="300" inputmode="numeric"></label>
+          <p>Il numero di partite lo stima l’app dal tuo ritmo dell’ultimo anno. Puoi cambiarlo.</p>
+          <p id="o-esito" class="lettura" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-confronti" hidden>
+    <div class="foglio colonne">
+      <div>
+        <h2>Anno contro anno</h2>
+        <p id="anni-pochi">Per il confronto servono partite in almeno due anni. Quelle passate puoi importarle da Excel, nella sezione Dati.</p>
+        <div id="anni-dati">
+          <table><thead><tr><th></th><th><select id="a-uno" aria-label="Primo anno"></select></th><th><select id="a-due" aria-label="Secondo anno"></select></th></tr></thead><tbody id="anni-tabella"></tbody></table>
+          <div id="anni-note"></div>
+        </div>
+      </div>
+      <div>
+        <h2>Prima e dopo un infortunio</h2>
+        <p id="pd-pochi">Qui vedrai il confronto quando avrai registrato un infortunio con la data di rientro in campo.</p>
+        <div id="pd-dati">
+          <label>Infortunio <select id="pd-scelta"></select></label>
+          <table><thead><tr><th></th><th>Prima</th><th>Dopo</th></tr></thead><tbody id="pd-tabella"></tbody></table>
+          <p id="pd-nota"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="v-profilo" hidden>
     <div class="palco">
       <article id="carta">
@@ -202,6 +272,9 @@
       <div class="riga"><button id="esporta" class="forte" type="button">Esporta backup</button>
       <label class="bottone" for="file-backup">Importa backup</label><input id="file-backup" type="file" accept=".json,application/json" class="nascosto"></div>
       <p>Il file contiene anche la tua foto e gli infortuni: conservalo in un posto tuo.</p>
+      <h2>Installa l’app sul telefono</h2>
+      <ul class="passi"><li><b>iPhone:</b> apri questa pagina con Safari, tocca Condividi e poi "Aggiungi alla schermata Home".</li><li><b>Android:</b> apri questa pagina con Chrome, tocca il menu con i tre puntini e poi "Aggiungi a schermata Home" o "Installa app".</li></ul>
+      <p>Installala prima di inserire le partite: su iPhone l’app installata non vede i dati già scritti in Safari.</p>
       <h2>Ricomincia da zero</h2>
       <p>Cancella partite, calendario, infortuni, profilo e foto da questo telefono.</p>
       <button id="cancella-tutto" type="button">Cancella tutto</button>
