@@ -1,9 +1,9 @@
 // Tiene sul telefono una copia completa dell'app: si apre subito e anche senza rete.
 // VERSIONE cambia a ogni modifica dei file (npm run versione): così i telefoni si accorgono della novità.
-const VERSIONE = 'c70183eba4';
+const VERSIONE = '1c25d47ba8';
 const CACHE = 'bomber-' + VERSIONE;
 const FILE = [
-  './', 'css/stile.css', 'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png',
+  './', 'css/stile.css', 'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png', 'icone/icona-apple-180.png', 'icone/icona.svg',
   'js/app.js', 'js/stats.js', 'js/store.js', 'js/grafici.js', 'js/omino.js', 'js/excel.js', 'js/importa.js', 'js/agenda.js', 'js/viste.js', 'js/analisi.js', 'js/pagine.js', 'js/campo.js', 'js/aggiorna.js',
   'vendor/fflate.js', 'vendor/three.module.js', 'vendor/three.core.js',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/barlow-condensed-latin-800-normal.woff2',
