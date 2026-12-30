@@ -12,7 +12,7 @@ export const COLONNE = [
   ...Array.from({ length: MAX_RETI }, (_, i) => ({ id: 'rete' + (i + 1), nome: 'Gol ' + (i + 1), larga: 23 })),
   { id: 'avversario', nome: 'Avversario', larga: 24, alias: ['squadra avversaria', 'contro'] },
   { id: 'fatti', nome: 'Gol tua squadra', larga: 16 }, { id: 'subiti', nome: 'Gol avversari', larga: 14 },
-  { id: 'minuti', nome: 'Minuti giocati', larga: 15, alias: ['minuti'] }, { id: 'voto', nome: 'Voto', larga: 12, alias: ['valutazione'] },
+  { id: 'minuti', nome: 'Minuti giocati', larga: 15, alias: ['minuti'] }, { id: 'voto', nome: 'Voto', larga: 15, alias: ['valutazione'] },
   { id: 'tiri', nome: 'Tiri totali', larga: 12, alias: ['tiri'] }, { id: 'specchio', nome: 'Tiri nello specchio', larga: 19, alias: ['nello specchio', 'tiri in porta'] },
   { id: 'pali', nome: 'Pali', larga: 8, alias: ['pali presi'] }, { id: 'rigoriSbagliati', nome: 'Rigori sbagliati', larga: 16 },
   { id: 'gialli', nome: 'Gialli', larga: 8, alias: ['cartellini gialli'] }, { id: 'rossi', nome: 'Rossi', larga: 8, alias: ['cartellini rossi'] },

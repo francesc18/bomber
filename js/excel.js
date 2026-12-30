@@ -26,7 +26,7 @@ const PRIMA = 3, ULTIMA = PRIMA + RIGHE - 1;
 const AIUTI = {
   data: 'Obbligatorio. Es. 17/12/2026', campo: 'Obbligatorio. 6, 8 o 11', gol: 'Obbligatorio. Se non hai segnato scrivi 0', assist: 'Se vuoi',
   rete1: 'Come l’hai segnato? Scegli dal menu nella cella', avversario: 'Se vuoi', fatti: 'Gol segnati dalla tua squadra', subiti: 'Gol degli avversari', minuti: 'Se vuoi',
-  voto: 'Da 1 a 10, anche 6,5', tiri: 'Gol compresi', specchio: 'Gol compresi', pali: 'Se vuoi', rigoriSbagliati: 'Se vuoi', gialli: 'Da 0 a 2', rossi: '0 o 1',
+  voto: 'Lascia vuoto: lo decide l’app', tiri: 'Gol compresi', specchio: 'Gol compresi', pali: 'Se vuoi', rigoriSbagliati: 'Se vuoi', gialli: 'Da 0 a 2', rossi: '0 o 1',
 };
 function foglioPartite(dati) {
   const col = COLONNE.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.larga}" style="${c.id === 'data' ? 3 : c.id === 'voto' ? 4 : 0}" customWidth="1"/>`).join('');
@@ -37,7 +37,7 @@ function foglioPartite(dati) {
     regola('type="date" operator="between"', zona('data'), 1, 80000, 'Data', 'Scrivi la data come 17/12/2026.', 'Obbligatoria. Giorno/mese/anno, per esempio 17/12/2026.'),
     regola('type="list"', zona('campo'), '"6,8,11"', null, 'Tipo di calcio', 'Scegli 6, 8 o 11.', 'Obbligatorio. Scegli dal menu: 6, 8 o 11.'),
     regola('type="list"', `${zona('rete1').split(':')[0]}:${zona('rete6').split(':')[1]}`, `Elenchi!$A$1:$A$${VOCI_GOL.length}`, null, 'Tipo di gol', 'Scegli una voce dal menu.', 'Apri il menu con la freccia e scegli come hai segnato. Una colonna per ogni gol.'),
-    regola('type="decimal" operator="between"', zona('voto'), 1, 10, 'Voto', 'Da 1 a 10, anche con il mezzo punto.'),
+    regola('type="decimal" operator="between"', zona('voto'), 1, 10, 'Voto', 'Da 1 a 10, anche con il mezzo punto.', 'Facoltativo. Se lo lasci vuoto lo decide l’app.'),
     intero('gol', 99, 'Gol', 'Obbligatorio. Se non hai segnato scrivi 0.'), intero('minuti', 130), intero('gialli', 2), intero('rossi', 1), ...['assist', 'fatti', 'subiti', 'tiri', 'specchio', 'pali', 'rigoriSbagliati'].map(id => intero(id, 99)),
   ];
   const st = c => ({ data: 7, campo: 8, gol: 8, voto: 4 })[COLONNE[c].id] ?? 0;
@@ -59,7 +59,7 @@ const ISTRUZIONI = [
   ['Poi, nell\'app: Dati, Importa da Excel. Prima di salvare vedrai un riepilogo e le righe da correggere. Le partite già presenti vengono saltate.', 6],
 ];
 const ESEMPI = [
-  { data: seriale(12, 10, 2025), campo: 11, gol: 1, assist: 0, rete1: 'Testa', avversario: 'Virtus Oratorio', fatti: 2, subiti: 1, minuti: 90, voto: 7 },
+  { data: seriale(12, 10, 2025), campo: 11, gol: 1, assist: 0, rete1: 'Testa', avversario: 'Virtus Oratorio', fatti: 2, subiti: 1, minuti: 90 },
   { data: seriale(18, 10, 2025), campo: 6, gol: 3, assist: 1, rete1: 'Destro', rete2: 'Sinistro su punizione', avversario: 'Dinamo Parco', fatti: 6, subiti: 4 },
   { data: seriale(25, 10, 2025), campo: 8, gol: 0 },
 ];

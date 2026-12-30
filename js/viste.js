@@ -107,7 +107,7 @@ export function avviaAgenda({ $, h, stato, registra, avvisa, salvaFile, viaEsemp
       riga(gol.length ? maiuscola(gol.join(', ')) : 'Nessun gol e nessun assist', 'forte-det'),
       ...(riassunto(p) ? [riga(riassunto(p))] : []), h('div', { className: 'minori' }, tasto('Modifica', () => apri(p), 'link')));
   }
-  const riassunto = p => [p.minuti !== null && `${p.minuti} minuti`, p.voto !== null && `voto ${num(p.voto)}`, p.tiri !== null && quanti(p.tiri, 'tiro', 'tiri') + (p.tiriDentro !== null ? ` (${p.tiriDentro} da dentro l’area, ${p.tiriFuori} da fuori)` : ''),
+  const riassunto = p => [p.minuti !== null && `${p.minuti} minuti`, `voto ${num(S.votoDi(p))}`, p.tiri !== null && quanti(p.tiri, 'tiro', 'tiri') + (p.tiriDentro !== null ? ` (${p.tiriDentro} da dentro l’area, ${p.tiriFuori} da fuori)` : ''),
     p.km !== null && `${num(p.km)} km`, p.posizioni.length && S.POSIZIONI.filter(x => p.posizioni.includes(x.id)).map(x => x.nome.toLowerCase()).join(' e ')].filter(Boolean).join(', ');
 
   /* ---------- In Home ---------- */

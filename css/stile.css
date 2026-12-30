@@ -152,7 +152,7 @@ textarea{display:block;width:100%;margin-top:4px;padding:8px 12px;font:16px/1.4 
 .schede .elenco div:last-child{border:0}
 .pillole{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.pillole button{min-height:44px;padding:6px 12px;font-size:15px;border-color:#9aa1b3}.pillole button[aria-pressed=true]{background:var(--giallo);border-color:var(--ink)}
 button:disabled{opacity:.45;cursor:default}
-dialog form>label{margin-top:12px}dialog details .due{margin-top:12px}dialog details>label{margin-top:12px}#m-totale-tiri{font-size:15px;color:var(--grigio)}
+dialog form>label{margin-top:12px}dialog details .due{margin-top:12px}dialog details>label{margin-top:12px}#m-voto{margin-top:18px;font-size:18px;outline:0}#m-totale-tiri{font-size:15px;color:var(--grigio)}
 
 #cal-mese{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;margin:18px 0 8px;max-width:620px}#cal-mese h3{font-size:26px}#cal-mese button{padding:0;font-size:26px}
 #cal-nomi,#cal-giorni{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:620px}#cal-nomi{text-align:center;font-size:13px;color:var(--grigio);margin-bottom:4px}

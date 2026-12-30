@@ -141,6 +141,7 @@
     <div class="foglio">
       <h2>La tua carta d’identità sportiva</h2>
       <p id="spiega-voto"></p>
+      <details><summary>Come decide il voto l’app</summary><dl id="regole-voto" class="elenco"></dl><p>Il voto va da 1 a 10. Conta solo questi dati, quindi per ora premia poco chi difende o sta in porta.</p></details>
       <p id="aiuto-foto"></p>
       <div class="riga"><label class="bottone" for="file-foto">Scegli una foto</label><input id="file-foto" type="file" accept="image/*" class="nascosto"><button id="togli-foto" type="button" hidden>Togli la foto</button></div>
       <label id="zoom-riga" hidden>Ingrandimento <input id="zoom" type="range" min="1" max="4" step="0.05"></label>
@@ -228,12 +229,11 @@
       <label>Avversari <input id="m-subiti" type="number" min="0" max="99" inputmode="numeric"></label></div></fieldset>
     <fieldset><legend>La tua prestazione, se vuoi</legend>
       <div class="due"><label>Minuti giocati <input id="m-minuti" type="number" min="1" max="130" inputmode="numeric"></label>
-      <label>Il tuo voto <select id="m-voto"></select></label>
+      <label>Chilometri percorsi <input id="m-km" type="number" min="0.1" max="25" step="0.1" inputmode="decimal"></label>
       <label>Tiri da dentro l’area <input id="m-tiriDentro" type="number" min="0" max="99" inputmode="numeric"></label>
       <label>Tiri da fuori area <input id="m-tiriFuori" type="number" min="0" max="99" inputmode="numeric"></label></div>
       <p id="m-totale-tiri"></p>
-      <div class="due"><label>Tiri nello specchio <input id="m-specchio" type="number" min="0" max="99" inputmode="numeric"></label>
-      <label>Chilometri percorsi <input id="m-km" type="number" min="0.1" max="25" step="0.1" inputmode="decimal"></label></div>
+      <div class="due"><label>Tiri nello specchio <input id="m-specchio" type="number" min="0" max="99" inputmode="numeric"></label></div>
       <div id="contatori"></div></fieldset>
     <details id="m-dove"><summary>Posizione in campo, orario e luogo</summary>
       <fieldset><legend>In che posizione hai giocato?</legend><div id="m-posizioni" class="pillole"></div></fieldset>
@@ -241,6 +241,8 @@
       <label>Luogo e nome del campo <input id="m-luogo" maxlength="60"></label></div>
       <label>Note <textarea id="m-note" maxlength="300" rows="2"></textarea></label>
     </details>
+    <p id="m-voto" class="lettura" tabindex="-1" aria-live="polite"></p>
+    <button id="m-voto-app" type="button">Usa il voto dell’app</button>
     <p id="m-errore" class="errore" role="alert"></p>
     <div class="riga"><button class="forte" type="submit">Salva partita</button><button id="m-annulla" type="button">Annulla</button></div>
   </form>

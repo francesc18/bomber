@@ -106,7 +106,7 @@ function mostraHome() {
   const forse = (d, v) => (!d.n ? ['–', 'non ancora inseriti'] : [v ?? d.tot, d.n < t.partite ? `da ${d.n} partite su ${t.partite}` : '']);
   $('tutte').replaceChildren(...[
     ['Minuti giocati', ...forse(t.minuti, t.minuti.tot.toLocaleString('it-IT'))],
-    ['Voto medio', ...(t.voto.n ? forse(t.voto, num(t.votoMedio)) : ['–', 'non ancora inserito'])],
+    ['Voto medio', t.votoMedio === null ? '–' : num(t.votoMedio), t.votiScritti ? `${quanti(t.votiScritti, 'voto scritto', 'voti scritti')} a mano` : 'deciso dall’app'],
     ['Saltate per infortunio', S.filtra(stato.impegni, filtro).filter(i => i.saltata).length, 'non contano nelle medie'], ['Tiri totali', ...forse(t.tiri)], ['Tiri nello specchio', ...forse(t.specchio)],
     ['Doppiette', t.doppiette, 'partite con almeno 2 gol'], ['Triplette', t.triplette, 'partite con almeno 3 gol'],
     ['Rigori segnati', t.come.rigore], ['Rigori sbagliati', t.rigoriSbagliati],
@@ -143,7 +143,7 @@ function mostraPartite() {
   $('lista').replaceChildren(...S.ordina(ps).map(p => {
     const g = S.golPartita(p), nome = p.avversario || 'Partita';
     const gol = [...descriviReti(p.reti), ...(p.assist ? [quanti(p.assist, 'assist', 'assist')] : [])];
-    const altro = [p.minuti !== null && `${p.minuti} minuti`, p.voto !== null && `voto ${num(p.voto)}`, p.tiri !== null && quanti(p.tiri, 'tiro', 'tiri') + (p.specchio !== null ? ` (${p.specchio} nello specchio)` : ''),
+    const altro = [p.minuti !== null && `${p.minuti} minuti`, `voto ${num(S.votoDi(p))}`, p.tiri !== null && quanti(p.tiri, 'tiro', 'tiri') + (p.specchio !== null ? ` (${p.specchio} nello specchio)` : ''),
       p.pali && quanti(p.pali, 'palo', 'pali'), p.rigoriSbagliati && quanti(p.rigoriSbagliati, 'rigore sbagliato', 'rigori sbagliati'), p.gialli && quanti(p.gialli, 'giallo', 'gialli'), p.rossi && 'rosso', p.km !== null && `${num(p.km)} km`, p.posizioni.length && S.POSIZIONI.filter(x => p.posizioni.includes(x.id)).map(x => x.nome.toLowerCase()).join(' e ')].filter(Boolean);
     return h('li', {},
       h('div', {},
@@ -169,7 +169,7 @@ const CONT = [
   { id: 'gialli', nome: 'Cartellini gialli', max: 2 }, { id: 'rossi', nome: 'Cartellino rosso', max: 1 },
 ];
 // La scheda aperta: id della partita (null se nuova), tipo di calcio, gol e conteggi.
-let sch = { id: null, impegno: null, campo: null, reti: [], conti: {}, assistDa: [], posizioni: [], tiri: null }, attivo = null;
+let sch = { id: null, impegno: null, campo: null, reti: [], conti: {}, assistDa: [], posizioni: [], tiri: null, voto: null }, attivo = null;
 for (const t of CONT) {
   const cambia = d => { sch.conti[t.id] = Math.max(0, Math.min(t.max, sch.conti[t.id] + d)); if (t.id === 'assist') sch.assistDa = Array.from({ length: sch.conti.assist }, (_, i) => sch.assistDa[i] ?? null); mostraScheda(); segnaBozza(); };
   $(t.id === 'assist' ? 'cont-assist' : 'contatori').append(h('div', { className: 'cont' }, h('span', { textContent: t.nome }),
@@ -177,7 +177,7 @@ for (const t of CONT) {
     h('output', { id: 'q-' + t.id }),
     h('button', { type: 'button', id: 'piu-' + t.id, textContent: '+', ariaLabel: `Aggiungi: ${t.nome}`, onclick: () => cambia(1) })));
 }
-$('m-voto').append(new Option('Non dato', ''), ...Array.from({ length: 19 }, (_, i) => new Option(num(10 - i / 2), 10 - i / 2)));
+$('m-voto-app').onclick = () => { sch.voto = null; mostraScheda(); segnaBozza(); $('m-voto').focus(); };
 $('m-campo').onclick = e => { if (e.target.dataset.campo) { sch.campo = Number(e.target.dataset.campo); mostraScheda(); segnaBozza(); } };
 $('m-gol').onclick = () => {
   if (sch.reti.length >= 99) return;
@@ -185,6 +185,10 @@ $('m-gol').onclick = () => {
   mostraScheda(); segnaBozza();
   $(`r-con-${sch.reti.length - 1}`).focus();
 };
+function mostraVoto() {
+  $('m-voto').textContent = sch.voto !== null ? `Voto: ${num(sch.voto)}, scritto a mano.` : `Voto deciso dall’app: ${num(S.votoApp({ ...sch.conti, reti: sch.reti }))}.`;
+  $('m-voto-app').hidden = sch.voto === null;
+}
 function mostraScheda() {
   for (const t of CONT) {
     $('q-' + t.id).textContent = sch.conti[t.id];
@@ -192,13 +196,14 @@ function mostraScheda() {
     $('piu-' + t.id).disabled = sch.conti[t.id] >= t.max;
   }
   for (const b of $('m-campo').children) b.setAttribute('aria-pressed', Number(b.dataset.campo) === sch.campo);
+  mostraVoto();
   for (const x of S.POSIZIONI) $('m-pos-' + x.id).setAttribute('aria-pressed', sch.posizioni.includes(x.id));
   mostraPunti();
   $('m-titolo-gol').textContent = sch.reti.length ? `I tuoi gol: ${sch.reti.length}` : 'I tuoi gol';
   $('m-gol').textContent = sch.reti.length ? 'Aggiungi un altro gol' : 'Aggiungi un gol';
   $('m-reti').replaceChildren(...sch.reti.map((r, i) => {
     const menu = (k, voci, nome) => {
-      const m = h('select', { id: `r-${k}-${i}`, ariaLabel: `Gol ${i + 1}: ${nome}`, onchange: e => { r[k] = e.target.value || null; segnaBozza(); } }, ...voci.map(v => new Option(maiuscola(v.frase), v.id)));
+      const m = h('select', { id: `r-${k}-${i}`, ariaLabel: `Gol ${i + 1}: ${nome}`, onchange: e => { r[k] = e.target.value || null; mostraVoto(); segnaBozza(); } }, ...voci.map(v => new Option(maiuscola(v.frase), v.id)));
       // I gol della prima versione non dicono come sono nati.
       if (k === 'come' && !r.come) m.prepend(new Option('Non indicato', ''));
       m.value = r[k] ?? '';
@@ -255,7 +260,7 @@ function mostraTiri() {
   $('m-totale-tiri').textContent = a !== '' && b !== '' ? `Tiri totali: ${Number(a) + Number(b)}.`
     : sch.tiri !== null ? `Totale già salvato: ${quanti(sch.tiri, 'tiro', 'tiri')}. Scrivi tutti e due i numeri per aggiornarlo.` : 'Il totale dei tiri lo calcola l’app.';
 }
-const campi = ['data', 'avversario', 'fatti', 'subiti', 'minuti', 'voto', 'tiriDentro', 'tiriFuori', 'specchio', 'km', 'ora', 'luogo', 'note'];
+const campi = ['data', 'avversario', 'fatti', 'subiti', 'minuti', 'tiriDentro', 'tiriFuori', 'specchio', 'km', 'ora', 'luogo', 'note'];
 // p: partita da modificare. b: bozza da riprendere. impegno: partita del calendario di cui inserire i dati.
 function apri(p, b, impegno) {
   $('d-titolo').textContent = p ? 'Modifica partita' : impegno ? 'Com’è andata?' : 'Nuova partita';
@@ -263,7 +268,7 @@ function apri(p, b, impegno) {
   $('m-data').max = S.oggi();
   // Una partita nuova parte dal tipo di calcio dell'ultima inserita.
   const ultima = stato.partite.filter(x => !x.esempio).sort((x, y) => y.creata - x.creata)[0];
-  sch = b?.sch ?? { id: p?.id ?? null, impegno: impegno?.id ?? null, campo: p ? p.campo : impegno?.campo ?? ultima?.campo ?? null, assistDa: [...(p?.assistDa ?? [])], posizioni: [...(p?.posizioni ?? [])], tiri: p?.tiri ?? null, reti: (p?.reti ?? []).map(r => ({ ...r })), conti: Object.fromEntries(CONT.map(t => [t.id, p?.[t.id] ?? 0])) };
+  sch = b?.sch ?? { id: p?.id ?? null, impegno: impegno?.id ?? null, campo: p ? p.campo : impegno?.campo ?? ultima?.campo ?? null, assistDa: [...(p?.assistDa ?? [])], posizioni: [...(p?.posizioni ?? [])], tiri: p?.tiri ?? null, voto: p?.voto ?? null, reti: (p?.reti ?? []).map(r => ({ ...r })), conti: Object.fromEntries(CONT.map(t => [t.id, p?.[t.id] ?? 0])) };
   for (const c of campi) $('m-' + c).value = b?.campi?.[c] ?? (p ?? impegno)?.[c] ?? (c === 'data' ? S.oggi() : '');
   attivo = null;
   $('m-punti').open = false;
@@ -272,7 +277,7 @@ function apri(p, b, impegno) {
   $('d-partita').showModal();
   $('d-partita').scrollTop = 0;
 }
-const segnaBozza = () => bozza.scrivi({ versione: 3, sch, campi: Object.fromEntries(campi.map(c => [c, $('m-' + c).value])) });
+const segnaBozza = () => bozza.scrivi({ versione: 4, sch, campi: Object.fromEntries(campi.map(c => [c, $('m-' + c).value])) });
 $('f-partita').addEventListener('input', () => { mostraTiri(); segnaBozza(); });
 $('m-annulla').onclick = () => $('d-partita').close();
 $('d-partita').addEventListener('close', () => bozza.scrivi(null));
@@ -288,7 +293,7 @@ $('f-partita').addEventListener('submit', e => {
   const p = {
     id: sch.id ?? S.nuovoId(), data: $('m-data').value, avversario: $('m-avversario').value.trim(), campo: sch.campo, reti: sch.reti,
     fatti: n('m-fatti'), subiti: n('m-subiti'), minuti: n('m-minuti'), tiriDentro: td, tiriFuori: tf, tiri: td === null ? sch.tiri : td + tf, km: n('m-km'), ora: $('m-ora').value || null, luogo: $('m-luogo').value, note: $('m-note').value,
-    assistDa: sch.assistDa, posizioni: sch.posizioni, specchio: n('m-specchio'), voto: n('m-voto'),
+    assistDa: sch.assistDa, posizioni: sch.posizioni, specchio: n('m-specchio'), voto: sch.voto,
     ...sch.conti, creata: vecchia?.creata ?? Date.now(),
   };
   for (const [k, nome] of [['fatti', 'Il risultato'], ['subiti', 'Il risultato'], ['minuti', 'I minuti'], ['tiriDentro', 'I tiri da dentro l’area'], ['tiriFuori', 'I tiri da fuori area'], ['specchio', 'I tiri nello specchio']])
@@ -456,6 +461,9 @@ $('carte').append(...S.CARTE.map((c, i) => {
   b.style.setProperty('--t', c);
   return b;
 }));
+const segnato = v => (v > 0 ? '+' : '−') + num(Math.abs(v));
+$('regole-voto').append(...[['Si parte da', num(S.REGOLE_VOTO.base)], ...[['azione', 'Ogni gol su azione'], ['punizione', 'Ogni gol su punizione'], ['rovesciata', 'Ogni gol in rovesciata'], ['rigore', 'Ogni gol su rigore'], ['assist', 'Ogni assist'],
+  ['rigoriSbagliati', 'Ogni rigore sbagliato'], ['gialli', 'Ogni cartellino giallo'], ['rossi', 'Cartellino rosso']].map(([k, nome]) => [nome, segnato(S.REGOLE_VOTO[k])])].map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: v }))));
 function mostraCarta() {
   const p = stato.profilo, t = S.totali(stato.partite);
   $('c-nome').textContent = [p.nome, p.cognome].filter(Boolean).join(' ') || 'Il tuo nome';
@@ -466,8 +474,8 @@ function mostraCarta() {
   $('c-assist').textContent = t.assist;
   $('c-voto').hidden = t.votoMedio === null;
   $('c-voto').firstChild.textContent = t.votoMedio === null ? '' : num(t.votoMedio);
-  $('spiega-voto').textContent = t.votoMedio === null ? 'La valutazione generale la calcola l’app: compare quando dai un voto ad almeno una partita.'
-    : `Valutazione generale: ${num(t.votoMedio)} su 10. È la media dei voti che hai dato a ${quanti(t.voto.n, 'partita', 'partite')}.`;
+  $('spiega-voto').textContent = t.votoMedio === null ? 'La valutazione generale la decide l’app: compare dopo la prima partita.'
+    : `Valutazione generale: ${num(t.votoMedio)} su 10. È la media dei voti di ${quanti(t.partite, 'partita', 'partite')}${t.votiScritti ? `, di cui ${t.votiScritti} con il voto scritto a mano` : ', decisi dall’app'}.`;
   $('c-dati').replaceChildren(...[
     ['Nascita', p.nascita && `${S.dataItaliana(p.nascita)} (${S.eta(p.nascita)} anni)`], ['Altezza', p.altezza && `${p.altezza} cm`], ['Piede', p.piede], ['Campionato', p.campionato],
   ].filter(x => x[1]).map(([k, v]) => h('div', {}, h('dt', { textContent: k }), h('dd', { textContent: v }))));
@@ -683,6 +691,6 @@ ricarica();
 vista();
 if (problema) avvisa(problema);
 const b = bozza.leggi();
-if (b?.versione === 3) apri(stato.partite.find(p => p.id === b.sch.id), b);
+if (b?.versione === 4) apri(stato.partite.find(p => p.id === b.sch.id), b);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -10,7 +10,7 @@ test('totali: medie, doppiette, triplette, rigori e dati facoltativi', () => {
   assert.deepEqual([t.doppiette, t.triplette], [2, 1]); // come da definizione: almeno 2, almeno 3
   assert.deepEqual([t.tipi.petto, t.come.rigore, t.rigoriSbagliati], [2, 2, 1]);
   assert.deepEqual([t.minuti, t.tiri], [{ tot: 50, n: 1 }, { tot: 5, n: 1 }]);
-  assert.equal(t.votoMedio, 6.75); assert.equal(S.totali([]).votoMedio, null);
+  assert.equal(t.votiScritti, 2); assert.equal(t.votoMedio, (8 + 5.5 + 7) / 3); assert.equal(S.totali([]).votoMedio, null);
 });
 test('filtri: anno solare, mese, campo', () => {
   const ps = [P('2025-12-31'), P('2026-01-01'), P('2026-01-05', 1, { campo: 11 }), P('2026-02-01')];
@@ -50,3 +50,10 @@ test('backup: andata e ritorno, versione 1, rifiuto dei file sbagliati', () => {
 });
 test('età', () => { const d = new Date(2026, 5, 10); assert.equal(S.eta('2000-06-10', d), 26); assert.equal(S.eta('2000-06-11', d), 25); });
 test('gli esempi sono partite valide', () => { for (const p of S.esempi()) assert.equal(S.controlla(p), null); });
+
+test('voto deciso dall’app', () => {
+  const v = (come, o = {}) => S.votoApp({ reti: come.map(c => ({ con: 'destro', come: c })), assist: 0, rigoriSbagliati: 0, gialli: 0, rossi: 0, ...o });
+  assert.equal(v([]), 6); assert.equal(v(['azione', null]), 8); assert.equal(v(['punizione', 'rigore', 'rovesciata']), 9.5); assert.equal(v([], { assist: 1, gialli: 1 }), 6);
+  assert.equal(v(['azione'], { rossi: 1, rigoriSbagliati: 1 }), 4.5); assert.equal(v(Array(9).fill('azione')), 10); assert.equal(v([], { rigoriSbagliati: 9 }), 1);
+  assert.equal(S.votoDi({ voto: 5, reti: [] }), 5); for (const p of S.esempi()) assert.equal(p.voto, null);
+});
