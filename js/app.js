@@ -3,6 +3,7 @@ import * as A from './agenda.js';
 import { carica, salva, bozza } from './store.js';
 import { avviaAgenda } from './viste.js';
 import { avviaAnalisi } from './pagine.js';
+import { tieniAggiornata } from './aggiorna.js';
 import { disegnaCampo, segno, puntoToccato } from './campo.js';
 import { disegna, disegnaGruppi, num, quanti } from './grafici.js';
 
@@ -697,4 +698,5 @@ if (problema) avvisa(problema);
 const b = bozza.leggi();
 if (b?.versione === 4) apri(stato.partite.find(p => p.id === b.sch.id), b);
 
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Finestra aperta, campo attivo o pagine con dati da salvare: l'aggiornamento aspetta.
+tieniAggiornata(() => !!document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || ['#profilo', '#backup'].includes(location.hash), avvisa);

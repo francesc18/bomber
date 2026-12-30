@@ -10,3 +10,7 @@ App web per tenere traccia delle proprie partite (calcio a 6, 8 e 11): gol, assi
 Se aggiungi un file, aggiungilo anche all'elenco in `sw.js`.
 
 Librerie incluse: three.js (MIT), fflate (MIT) e i caratteri Barlow (OFL).
+
+## Pubblicare una modifica
+
+Prima di caricare: `npm run versione`, poi `npm test`. Il primo comando cambia la versione in `sw.js`; senza, i telefoni che hanno già l'app non ricevono la modifica (e il test lo segnala).

@@ -1,1 +1,1 @@
-{ "name": "bomber", "private": true, "type": "module", "scripts": { "test": "node --test", "start": "python3 -m http.server 8080" } }
+{ "name": "bomber", "private": true, "type": "module", "scripts": { "test": "node --test", "versione": "node strumenti/versione.js", "start": "python3 -m http.server 8080" } }

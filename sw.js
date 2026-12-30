@@ -1,22 +1,18 @@
-// Permette di aprire l'app senza rete. Con la rete usa sempre la versione più recente.
-const CACHE = 'bomber-10';
-const FILE = ['./', 'css/stile.css', 'js/app.js', 'js/stats.js', 'js/store.js', 'js/grafici.js', 'js/omino.js', 'js/excel.js', 'js/importa.js', 'js/agenda.js', 'js/viste.js', 'js/analisi.js', 'js/pagine.js', 'js/campo.js', 'vendor/fflate.js', 'vendor/three.module.js', 'vendor/three.core.js',
+// Tiene sul telefono una copia completa dell'app: si apre subito e anche senza rete.
+// VERSIONE cambia a ogni modifica dei file (npm run versione): così i telefoni si accorgono della novità.
+const VERSIONE = '5b8e6a5a27';
+const CACHE = 'bomber-' + VERSIONE;
+const FILE = [
+  './', 'css/stile.css', 'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png',
+  'js/app.js', 'js/stats.js', 'js/store.js', 'js/grafici.js', 'js/omino.js', 'js/excel.js', 'js/importa.js', 'js/agenda.js', 'js/viste.js', 'js/analisi.js', 'js/pagine.js', 'js/campo.js', 'js/aggiorna.js',
+  'vendor/fflate.js', 'vendor/three.module.js', 'vendor/three.core.js',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/barlow-condensed-latin-800-normal.woff2',
-  'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png'];
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE))); });
+];
+// La versione nuova si scarica tutta intera, senza passare dalle copie del browser. Se manca un file resta quella vecchia.
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('bomber-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(caches.open(CACHE).then(async c => {
-    try {
-      const r = await fetch(e.request);
-      if (r.ok) c.put(e.request, r.clone());
-      return r;
-    } catch (err) {
-      const r = (await c.match(e.request, { ignoreSearch: true })) ?? (e.request.mode === 'navigate' && (await c.match('./')));
-      if (r) return r;
-      throw err;
-    }
-  }));
+  e.respondWith(caches.open(CACHE).then(async c => (await c.match(e.request.mode === 'navigate' ? './' : e.request, { ignoreSearch: true })) ?? fetch(e.request)));
 });
