@@ -42,9 +42,9 @@ test('le partite della prima versione restano leggibili', () => {
 });
 test('backup: andata e ritorno, versione 1, rifiuto dei file sbagliati', () => {
   const partite = S.esempi(), profilo = S.pulisciProfilo({ nome: 'Ugo', nascita: '1994-02-28', altezza: 180, foto: 'data:image/jpeg;base64,AAAA' });
-  assert.deepEqual(S.leggiBackup(JSON.stringify({ app: 'bomber', versione: 2, partite, profilo })), { partite, profilo });
+  assert.deepEqual(S.leggiBackup(JSON.stringify({ app: 'bomber', versione: 2, partite, profilo })), { partite, profilo, impegni: undefined, infortuni: undefined });
   assert.equal(S.leggiBackup('{"app":"bomber","versione":1,"partite":[{"data":"2026-02-01","gol":{"testa":1}}]}').partite[0].reti[0].con, 'testa');
-  for (const j of ['x', '{}', 'null', '{"app":"bomber","versione":1,"partite":[{"data":"2026-02-31","gol":{}}]}', '{"app":"bomber","versione":3,"partite":[]}', '{"app":"bomber","versione":2,"partite":[{"data":"2026-02-01","reti":[{"con":"x"}]}]}'])
+  for (const j of ['x', '{}', 'null', '{"app":"bomber","versione":1,"partite":[{"data":"2026-02-31","gol":{}}]}', '{"app":"bomber","versione":4,"partite":[]}', '{"app":"bomber","versione":2,"partite":[{"data":"2026-02-01","reti":[{"con":"x"}]}]}'])
     assert.throws(() => S.leggiBackup(j));
   assert.equal(S.pulisciProfilo({ foto: 'javascript:x' }).foto, null); assert.equal(S.pulisciProfilo({ altezza: 999, nascita: '2999-01-01' }).altezza, null);
 });

@@ -26,6 +26,7 @@
 
 <p id="avviso-esempi" hidden><span>Stai guardando partite di esempio, inventate.</span> <button id="togli-esempi" type="button">Togli gli esempi</button></p>
 
+<nav id="sotto" aria-label="Pagine della sezione" hidden></nav>
 <div id="filtri" role="group" aria-label="Filtri">
   <label>Anno <select id="f-anno"></select></label>
   <label>Mese <select id="f-mese"></select></label>
@@ -46,6 +47,7 @@
       <button id="nuova" class="forte" type="button">Aggiungi partita</button>
     </div>
     <div class="foglio">
+      <ul id="promemoria" class="schede"></ul>
       <div id="vuoto" hidden>
         <h2>Ancora nessuna partita</h2>
         <p>Aggiungi la prima, anche se non hai segnato: serve per calcolare la media giusta.</p>
@@ -77,6 +79,22 @@
       <div class="testata"><h2>Le tue partite</h2><button id="nuova2" class="forte" type="button">Aggiungi partita</button></div>
       <p id="nessuna" hidden></p>
       <ul id="lista"></ul>
+    </div>
+  </section>
+
+  <section id="v-calendario" hidden>
+    <div class="foglio">
+      <div class="testata"><h2>Calendario</h2><button id="programma" class="forte" type="button">Programma una partita</button></div>
+      <div id="cal-mese"><button id="cal-prima" type="button" aria-label="Mese precedente">‹</button><h3 id="cal-titolo" aria-live="polite"></h3><button id="cal-dopo" type="button" aria-label="Mese successivo">›</button></div>
+      <div id="cal-nomi" aria-hidden="true"><span>lun</span><span>mar</span><span>mer</span><span>gio</span><span>ven</span><span>sab</span><span>dom</span></div>
+      <div id="cal-giorni"></div>
+      <ul class="legenda"><li><i class="s-giocata"></i>Giocata, con i gol</li><li><i class="s-futura"></i>In programma</li><li><i class="s-saltata"></i>Saltata</li><li><i class="s-fermo"></i>Infortunio</li></ul>
+      <div id="cal-giorno" hidden></div>
+      <div id="cal-completa"><h2>Da completare</h2><ul id="cal-lista-completa" class="schede"></ul></div>
+      <h2>Prossime partite</h2>
+      <p id="cal-nessuna">Nessuna partita in programma.</p>
+      <ul id="cal-lista" class="schede"></ul>
+      <details id="cal-saltate"><summary></summary><ul class="schede"></ul></details>
     </div>
   </section>
 
@@ -141,6 +159,35 @@
     </div>
   </section>
 
+  <section id="v-campo" hidden>
+    <div class="foglio mappa">
+      <div>
+        <h2>La tua mappa del campo</h2>
+        <div id="mappa-tipo" class="scelte"><button type="button" data-mappa="posizioni">Posizioni</button><button type="button" data-mappa="gol">Gol</button><button type="button" data-mappa="assist">Assist</button></div>
+        <svg id="mappa" class="terreno" role="img" aria-labelledby="mappa-testo"></svg>
+        <p id="mappa-testo" class="lettura"></p>
+      </div>
+      <div>
+        <h2>In campo</h2>
+        <dl id="mappa-numeri" class="elenco"></dl>
+        <h2>La tua ultima partita</h2>
+        <div id="ultima"></div>
+        <h2>Le tue posizioni abituali</h2>
+        <p>Sulla mappa sono cerchiate di giallo.</p>
+        <div id="abituali" class="pillole"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-infermeria" hidden>
+    <div class="foglio">
+      <div class="testata"><h2>Infermeria</h2><button id="nuovo-infortunio" class="forte" type="button">Aggiungi infortunio</button></div>
+      <p>Questi dati restano su questo telefono. Sono compresi nel file di backup: tienine conto se lo mandi a qualcuno.</p>
+      <p id="nessun-infortunio">Nessun infortunio registrato.</p>
+      <ul id="infortuni" class="schede"></ul>
+    </div>
+  </section>
+
   <section id="v-backup" hidden>
     <div class="foglio solo">
       <h2>Partite passate da Excel</h2>
@@ -149,13 +196,13 @@
       <div class="riga"><button id="modello" type="button">Scarica il modello</button>
       <label class="bottone forte" for="file-excel">Importa da Excel</label><input id="file-excel" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="nascosto"></div>
       <h2>Backup</h2>
-      <p>Partite, profilo e foto sono salvati solo in questo browser. Se cancelli i dati del sito o cambi telefono si perdono, a meno di avere un backup.</p>
+      <p>Partite, calendario, infortuni, profilo e foto sono salvati solo in questo browser. Se cancelli i dati del sito o cambi telefono si perdono, a meno di avere un backup.</p>
       <p id="ultimo-backup"></p>
       <div class="riga"><button id="esporta" class="forte" type="button">Esporta backup</button>
       <label class="bottone" for="file-backup">Importa backup</label><input id="file-backup" type="file" accept=".json,application/json" class="nascosto"></div>
-      <p>Il file contiene anche la tua foto: conservalo in un posto tuo.</p>
+      <p>Il file contiene anche la tua foto e gli infortuni: conservalo in un posto tuo.</p>
       <h2>Ricomincia da zero</h2>
-      <p>Cancella tutte le partite, il profilo e la foto da questo telefono.</p>
+      <p>Cancella partite, calendario, infortuni, profilo e foto da questo telefono.</p>
       <button id="cancella-tutto" type="button">Cancella tutto</button>
     </div>
   </section>
@@ -169,22 +216,69 @@
     <fieldset><legend>Tipo di calcio</legend><div id="m-campo" class="scelte"><button type="button" id="m-campo-6" data-campo="6">A 6</button><button type="button" id="m-campo-8" data-campo="8">A 8</button><button type="button" id="m-campo-11" data-campo="11">A 11</button></div></fieldset>
     <fieldset><legend id="m-titolo-gol"></legend><div id="m-reti"></div><button id="m-gol" type="button">Aggiungi un gol</button></fieldset>
     <div id="cont-assist"></div>
+    <details id="m-punti"><summary>Segna sul campo da dove</summary>
+      <p>Scegli il gol o l’assist, poi tocca il punto da cui hai tirato o passato la palla.</p>
+      <div id="m-quali" class="pillole"></div>
+      <svg id="m-terreno" class="terreno" role="application" tabindex="0" aria-label="Campo: tocca il punto, oppure usa le frecce"></svg>
+      <p id="m-punto-testo" class="lettura" aria-live="polite"></p>
+      <button id="m-togli-punto" type="button">Togli il punto</button>
+    </details>
     <fieldset><legend>Risultato, se lo ricordi</legend>
       <div class="due"><label>La tua squadra <input id="m-fatti" type="number" min="0" max="99" inputmode="numeric"></label>
       <label>Avversari <input id="m-subiti" type="number" min="0" max="99" inputmode="numeric"></label></div></fieldset>
     <fieldset><legend>La tua prestazione, se vuoi</legend>
       <div class="due"><label>Minuti giocati <input id="m-minuti" type="number" min="1" max="130" inputmode="numeric"></label>
       <label>Il tuo voto <select id="m-voto"></select></label>
-      <label>Tiri totali <input id="m-tiri" type="number" min="0" max="99" inputmode="numeric"></label>
-      <label>Nello specchio <input id="m-specchio" type="number" min="0" max="99" inputmode="numeric"></label></div>
+      <label>Tiri da dentro l’area <input id="m-tiriDentro" type="number" min="0" max="99" inputmode="numeric"></label>
+      <label>Tiri da fuori area <input id="m-tiriFuori" type="number" min="0" max="99" inputmode="numeric"></label></div>
+      <p id="m-totale-tiri"></p>
+      <div class="due"><label>Tiri nello specchio <input id="m-specchio" type="number" min="0" max="99" inputmode="numeric"></label>
+      <label>Chilometri percorsi <input id="m-km" type="number" min="0.1" max="25" step="0.1" inputmode="decimal"></label></div>
       <div id="contatori"></div></fieldset>
-    <p id="m-errore" role="alert"></p>
+    <details id="m-dove"><summary>Posizione in campo, orario e luogo</summary>
+      <fieldset><legend>In che posizione hai giocato?</legend><div id="m-posizioni" class="pillole"></div></fieldset>
+      <div class="due"><label>Orario <input id="m-ora" type="time"></label>
+      <label>Luogo e nome del campo <input id="m-luogo" maxlength="60"></label></div>
+      <label>Note <textarea id="m-note" maxlength="300" rows="2"></textarea></label>
+    </details>
+    <p id="m-errore" class="errore" role="alert"></p>
     <div class="riga"><button class="forte" type="submit">Salva partita</button><button id="m-annulla" type="button">Annulla</button></div>
   </form>
 </dialog>
 <dialog id="d-conferma" aria-labelledby="k-testo">
   <p id="k-testo"></p>
   <div class="riga"><button id="k-si" class="forte" type="button"></button><button id="k-no" type="button">Annulla</button></div>
+</dialog>
+<dialog id="d-impegno" aria-labelledby="g-titolo">
+  <form id="f-impegno" method="dialog" autocomplete="off" novalidate>
+    <h2 id="g-titolo"></h2>
+    <div class="due"><label>Data <input id="g-data" type="date"></label>
+    <label>Orario <input id="g-ora" type="time"></label></div>
+    <label>Squadra avversaria <input id="g-avversario" maxlength="40"></label>
+    <fieldset><legend>Tipo di calcio</legend><div id="g-campo" class="scelte"><button type="button" data-campo="6">A 6</button><button type="button" data-campo="8">A 8</button><button type="button" data-campo="11">A 11</button></div></fieldset>
+    <label>Luogo e nome del campo <input id="g-luogo" maxlength="60"></label>
+    <label>Note <textarea id="g-note" maxlength="300" rows="2"></textarea></label>
+    <p id="g-errore" class="errore" role="alert"></p>
+    <div class="riga"><button class="forte" type="submit">Salva</button><button id="g-annulla" type="button">Annulla</button></div>
+  </form>
+</dialog>
+<dialog id="d-infortunio" aria-labelledby="n-titolo">
+  <form id="f-infortunio" method="dialog" autocomplete="off" novalidate>
+    <h2 id="n-titolo"></h2>
+    <label>Data dell’infortunio <input id="n-data" type="date"></label>
+    <div class="due"><label>Tipologia <input id="n-tipo" maxlength="60" list="tipologie" placeholder="Distorsione"></label>
+    <label>Zona interessata <input id="n-zona" maxlength="60" list="zone-corpo" placeholder="Caviglia destra"></label></div>
+    <datalist id="tipologie"><option>Contrattura<option>Contusione<option>Distorsione<option>Frattura<option>Lussazione<option>Stiramento<option>Strappo<option>Tendinite</datalist>
+    <datalist id="zone-corpo"><option>Caviglia destra<option>Caviglia sinistra<option>Ginocchio destro<option>Ginocchio sinistro<option>Coscia destra<option>Coscia sinistra<option>Polpaccio destro<option>Polpaccio sinistro<option>Piede destro<option>Piede sinistro<option>Inguine<option>Schiena<option>Spalla<option>Testa</datalist>
+    <fieldset><legend>Stato</legend><div id="n-stato" class="scelte"><button type="button" data-stato="corso">In corso</button><button type="button" data-stato="recupero">In recupero</button><button type="button" data-stato="risolto">Risolto</button></div></fieldset>
+    <label><span id="n-nome-rientro"></span> <input id="n-rientro" type="date"></label>
+    <label>Diagnosi del medico, se c’è <textarea id="n-diagnosi" maxlength="300" rows="2"></textarea></label>
+    <div class="due"><label>Nome della terapia <input id="n-terapia" maxlength="100"></label>
+    <label>Numero di sedute <input id="n-sedute" type="number" min="0" max="999" inputmode="numeric"></label></div>
+    <label>Note <textarea id="n-note" maxlength="300" rows="2"></textarea></label>
+    <p id="n-errore" class="errore" role="alert"></p>
+    <div class="riga"><button class="forte" type="submit">Salva</button><button id="n-annulla" type="button">Annulla</button></div>
+  </form>
 </dialog>
 <dialog id="d-importa" aria-labelledby="i-titolo">
   <h2 id="i-titolo">Importa da Excel</h2>

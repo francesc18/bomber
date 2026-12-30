@@ -1,5 +1,6 @@
 // Tutto resta nel browser: nessun dato viene inviato in rete.
 import { pulisciPartita, pulisciProfilo } from './stats.js';
+import { pulisciAgenda } from './agenda.js';
 const K = 'bomber.v1';
 
 export function carica() {
@@ -15,7 +16,7 @@ export function carica() {
     }
   } catch { problema = 'Questo browser non permette di salvare dati: chiudendo la pagina si perdono.'; }
   const partite = Array.isArray(d?.partite) ? d.partite.map(pulisciPartita).filter(Boolean) : [];
-  return { stato: { partite, profilo: pulisciProfilo(d?.profilo), backup: typeof d?.backup === 'string' ? d.backup : null }, problema };
+  return { stato: { partite, ...pulisciAgenda(d), profilo: pulisciProfilo(d?.profilo), backup: typeof d?.backup === 'string' ? d.backup : null }, problema };
 }
 export function salva(stato) {
   try { localStorage.setItem(K, JSON.stringify(stato)); return true; } catch { return false; }

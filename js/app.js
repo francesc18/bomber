@@ -1,5 +1,8 @@
 import * as S from './stats.js';
+import * as A from './agenda.js';
 import { carica, salva, bozza } from './store.js';
+import { avviaAgenda } from './viste.js';
+import { disegnaCampo, segno, puntoToccato } from './campo.js';
 import { disegna, disegnaGruppi, num, quanti } from './grafici.js';
 
 const $ = id => document.getElementById(id);
@@ -42,6 +45,15 @@ function conferma(testo, si) {
   });
 }
 
+// Le cose vere non si mescolano mai con quelle inventate. Restituisce true se c'erano esempi.
+function viaEsempi() {
+  const liste = ['partite', 'impegni', 'infortuni'], cerano = liste.some(k => stato[k].some(x => x.esempio));
+  for (const k of liste) stato[k] = stato[k].filter(x => !x.esempio);
+  return cerano;
+}
+// Fotografa le tre liste, per poter tornare indietro.
+const fotografa = () => ({ partite: stato.partite, impegni: stato.impegni, infortuni: stato.infortuni });
+
 /* ---------- Filtri ---------- */
 const filtro = { anno: S.anni(stato.partite)[0] ?? 'tutti', mese: 'tutti', campo: 'tutti' };
 const scelte = () => S.filtra(stato.partite, filtro);
@@ -82,7 +94,7 @@ function mostraHome() {
   $('altro-periodo').hidden = vuoto;
   $('vuoto').hidden = !vuoto;
   $('cruscotto').hidden = vuoto;
-  $('avviso-esempi').hidden = !stato.partite.some(p => p.esempio);
+  $('avviso-esempi').hidden = ![...stato.partite, ...stato.impegni, ...stato.infortuni].some(p => p.esempio);
   if (vuoto) return;
 
   $('per-campo').replaceChildren(...S.CAMPI.map(c => {
@@ -95,7 +107,7 @@ function mostraHome() {
   $('tutte').replaceChildren(...[
     ['Minuti giocati', ...forse(t.minuti, t.minuti.tot.toLocaleString('it-IT'))],
     ['Voto medio', ...(t.voto.n ? forse(t.voto, num(t.votoMedio)) : ['–', 'non ancora inserito'])],
-    ['Tiri totali', ...forse(t.tiri)], ['Tiri nello specchio', ...forse(t.specchio)],
+    ['Saltate per infortunio', S.filtra(stato.impegni, filtro).filter(i => i.saltata).length, 'non contano nelle medie'], ['Tiri totali', ...forse(t.tiri)], ['Tiri nello specchio', ...forse(t.specchio)],
     ['Doppiette', t.doppiette, 'partite con almeno 2 gol'], ['Triplette', t.triplette, 'partite con almeno 3 gol'],
     ['Rigori segnati', t.come.rigore], ['Rigori sbagliati', t.rigoriSbagliati],
     ['Cartellini gialli', t.gialli], ['Cartellini rossi', t.rossi], ['Pali', t.pali],
@@ -132,13 +144,14 @@ function mostraPartite() {
     const g = S.golPartita(p), nome = p.avversario || 'Partita';
     const gol = [...descriviReti(p.reti), ...(p.assist ? [quanti(p.assist, 'assist', 'assist')] : [])];
     const altro = [p.minuti !== null && `${p.minuti} minuti`, p.voto !== null && `voto ${num(p.voto)}`, p.tiri !== null && quanti(p.tiri, 'tiro', 'tiri') + (p.specchio !== null ? ` (${p.specchio} nello specchio)` : ''),
-      p.pali && quanti(p.pali, 'palo', 'pali'), p.rigoriSbagliati && quanti(p.rigoriSbagliati, 'rigore sbagliato', 'rigori sbagliati'), p.gialli && quanti(p.gialli, 'giallo', 'gialli'), p.rossi && 'rosso'].filter(Boolean);
+      p.pali && quanti(p.pali, 'palo', 'pali'), p.rigoriSbagliati && quanti(p.rigoriSbagliati, 'rigore sbagliato', 'rigori sbagliati'), p.gialli && quanti(p.gialli, 'giallo', 'gialli'), p.rossi && 'rosso', p.km !== null && `${num(p.km)} km`, p.posizioni.length && S.POSIZIONI.filter(x => p.posizioni.includes(x.id)).map(x => x.nome.toLowerCase()).join(' e ')].filter(Boolean);
     return h('li', {},
       h('div', {},
         h('h3', { textContent: nome + (p.fatti !== null ? ` ${p.fatti}-${p.subiti}` : '') }),
-        h('p', { className: 'det', textContent: [S.dataItaliana(p.data), p.campo ? 'calcio a ' + p.campo : 'tipo di calcio da indicare'].join(' · ') }),
+        h('p', { className: 'det', textContent: [S.dataItaliana(p.data) + (p.ora ? ', ' + p.ora : ''), p.campo ? 'calcio a ' + p.campo : 'tipo di calcio da indicare', p.luogo].filter(Boolean).join(' · ') }),
         ...(gol.length ? [h('p', { className: 'det forte-det', textContent: maiuscola(gol.join(', ')) })] : []),
-        ...(altro.length ? [h('p', { className: 'det', textContent: maiuscola(altro.join(', ')) })] : [])),
+        ...(altro.length ? [h('p', { className: 'det', textContent: maiuscola(altro.join(', ')) })] : []),
+        ...(p.note ? [h('p', { className: 'det', textContent: p.note })] : [])),
       h('div', { className: 'quanti' + (g ? '' : ' zero') }, String(g), h('small', { textContent: 'gol' })),
       h('div', { className: 'azioni' },
         h('button', { type: 'button', textContent: 'Modifica', ariaLabel: `Modifica ${nome}`, onclick: () => apri(p) }),
@@ -156,9 +169,9 @@ const CONT = [
   { id: 'gialli', nome: 'Cartellini gialli', max: 2 }, { id: 'rossi', nome: 'Cartellino rosso', max: 1 },
 ];
 // La scheda aperta: id della partita (null se nuova), tipo di calcio, gol e conteggi.
-let sch = { id: null, campo: null, reti: [], conti: {} };
+let sch = { id: null, impegno: null, campo: null, reti: [], conti: {}, assistDa: [], posizioni: [], tiri: null }, attivo = null;
 for (const t of CONT) {
-  const cambia = d => { sch.conti[t.id] = Math.max(0, Math.min(t.max, sch.conti[t.id] + d)); mostraScheda(); segnaBozza(); };
+  const cambia = d => { sch.conti[t.id] = Math.max(0, Math.min(t.max, sch.conti[t.id] + d)); if (t.id === 'assist') sch.assistDa = Array.from({ length: sch.conti.assist }, (_, i) => sch.assistDa[i] ?? null); mostraScheda(); segnaBozza(); };
   $(t.id === 'assist' ? 'cont-assist' : 'contatori').append(h('div', { className: 'cont' }, h('span', { textContent: t.nome }),
     h('button', { type: 'button', id: 'meno-' + t.id, textContent: '−', ariaLabel: `Togli: ${t.nome}`, onclick: () => cambia(-1) }),
     h('output', { id: 'q-' + t.id }),
@@ -168,7 +181,7 @@ $('m-voto').append(new Option('Non dato', ''), ...Array.from({ length: 19 }, (_,
 $('m-campo').onclick = e => { if (e.target.dataset.campo) { sch.campo = Number(e.target.dataset.campo); mostraScheda(); segnaBozza(); } };
 $('m-gol').onclick = () => {
   if (sch.reti.length >= 99) return;
-  sch.reti.push({ con: 'destro', come: 'azione' });
+  sch.reti.push({ con: 'destro', come: 'azione', da: null });
   mostraScheda(); segnaBozza();
   $(`r-con-${sch.reti.length - 1}`).focus();
 };
@@ -179,6 +192,8 @@ function mostraScheda() {
     $('piu-' + t.id).disabled = sch.conti[t.id] >= t.max;
   }
   for (const b of $('m-campo').children) b.setAttribute('aria-pressed', Number(b.dataset.campo) === sch.campo);
+  for (const x of S.POSIZIONI) $('m-pos-' + x.id).setAttribute('aria-pressed', sch.posizioni.includes(x.id));
+  mostraPunti();
   $('m-titolo-gol').textContent = sch.reti.length ? `I tuoi gol: ${sch.reti.length}` : 'I tuoi gol';
   $('m-gol').textContent = sch.reti.length ? 'Aggiungi un altro gol' : 'Aggiungi un gol';
   $('m-reti').replaceChildren(...sch.reti.map((r, i) => {
@@ -193,21 +208,72 @@ function mostraScheda() {
       h('button', { type: 'button', textContent: '×', ariaLabel: `Togli il gol ${i + 1}`, onclick: () => { sch.reti.splice(i, 1); mostraScheda(); segnaBozza(); $('m-gol').focus(); } }));
   }));
 }
-const campi = ['data', 'avversario', 'fatti', 'subiti', 'minuti', 'voto', 'tiri', 'specchio'];
-function apri(p, b) {
-  $('d-titolo').textContent = p ? 'Modifica partita' : 'Nuova partita';
+// I punti sul campo: prima i gol, poi gli assist.
+const quali = () => [...sch.reti.map((r, i) => ({ nome: `Gol ${i + 1}`, tipo: 'gol', n: i + 1, leggi: () => r.da, scrivi: d => (r.da = d) })),
+  ...sch.assistDa.map((_, i) => ({ nome: `Assist ${i + 1}`, tipo: 'assist', n: i + 1, leggi: () => sch.assistDa[i], scrivi: d => (sch.assistDa[i] = d) }))];
+function mostraPunti() {
+  const q = quali();
+  $('m-punti').hidden = !q.length;
+  if (attivo === null || attivo >= q.length) attivo = Math.max(0, q.findIndex(x => !x.leggi()));
+  $('m-quali').replaceChildren(...q.map((x, i) => {
+    const b = h('button', { type: 'button', textContent: x.nome + (x.leggi() ? ' ✓' : ''), onclick: () => { attivo = i; mostraPunti(); $('m-quali').children[i].focus(); } });
+    b.setAttribute('aria-pressed', i === attivo);
+    return b;
+  }));
+  const svg = $('m-terreno'), scelto = q[attivo], d = scelto?.leggi();
+  disegnaCampo(svg);
+  q.forEach((x, i) => { if (x.leggi()) svg.append(segno(x.leggi(), x.tipo, x.n, i === attivo)); });
+  $('m-punto-testo').textContent = !scelto ? '' : !d ? `Tocca il campo per ${scelto.nome.toLowerCase()}.` : `${scelto.nome}: ${S.dentroArea(d) ? 'da dentro l’area' : 'da fuori area'}.`;
+  $('m-togli-punto').disabled = !d;
+}
+function mettiPunto(d, avanti) {
+  const q = quali();
+  if (!q[attivo]) return;
+  q[attivo].scrivi(d);
+  // Dopo il tocco passo al prossimo ancora da segnare.
+  const poi = q.findIndex(x => !x.leggi());
+  const appena = q[attivo];
+  if (avanti && poi >= 0) attivo = poi;
+  mostraPunti(); segnaBozza();
+  if (avanti && poi >= 0) $('m-punto-testo').textContent = `${appena.nome}: ${S.dentroArea(d) ? 'da dentro l’area' : 'da fuori area'}. Ora tocca per ${q[poi].nome.toLowerCase()}.`;
+}
+$('m-terreno').addEventListener('click', e => mettiPunto(puntoToccato($('m-terreno'), e), true));
+$('m-terreno').addEventListener('keydown', e => {
+  const v = { ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02] }[e.key];
+  if (!v) return;
+  e.preventDefault();
+  const d = quali()[attivo]?.leggi() ?? { x: 0.5, y: 0.12 }, lim = x => Math.max(0, Math.min(1, x));
+  mettiPunto({ x: lim(d.x + v[0]), y: lim(d.y + v[1]) }, false);
+});
+$('m-togli-punto').onclick = () => { quali()[attivo].scrivi(null); mostraPunti(); segnaBozza(); };
+$('m-posizioni').append(...S.POSIZIONI.map(x => h('button', { type: 'button', textContent: x.nome, id: 'm-pos-' + x.id, onclick: () => {
+  sch.posizioni = sch.posizioni.includes(x.id) ? sch.posizioni.filter(k => k !== x.id) : [...sch.posizioni, x.id];
+  mostraScheda(); segnaBozza();
+} })));
+function mostraTiri() {
+  const a = $('m-tiriDentro').value, b = $('m-tiriFuori').value;
+  $('m-totale-tiri').textContent = a !== '' && b !== '' ? `Tiri totali: ${Number(a) + Number(b)}.`
+    : sch.tiri !== null ? `Totale già salvato: ${quanti(sch.tiri, 'tiro', 'tiri')}. Scrivi tutti e due i numeri per aggiornarlo.` : 'Il totale dei tiri lo calcola l’app.';
+}
+const campi = ['data', 'avversario', 'fatti', 'subiti', 'minuti', 'voto', 'tiriDentro', 'tiriFuori', 'specchio', 'km', 'ora', 'luogo', 'note'];
+// p: partita da modificare. b: bozza da riprendere. impegno: partita del calendario di cui inserire i dati.
+function apri(p, b, impegno) {
+  $('d-titolo').textContent = p ? 'Modifica partita' : impegno ? 'Com’è andata?' : 'Nuova partita';
   $('m-errore').textContent = '';
   $('m-data').max = S.oggi();
   // Una partita nuova parte dal tipo di calcio dell'ultima inserita.
   const ultima = stato.partite.filter(x => !x.esempio).sort((x, y) => y.creata - x.creata)[0];
-  sch = b?.sch ?? { id: p?.id ?? null, campo: p ? p.campo : ultima?.campo ?? null, reti: (p?.reti ?? []).map(r => ({ ...r })), conti: Object.fromEntries(CONT.map(t => [t.id, p?.[t.id] ?? 0])) };
-  for (const c of campi) $('m-' + c).value = b?.campi?.[c] ?? p?.[c] ?? (c === 'data' ? S.oggi() : '');
-  mostraScheda();
+  sch = b?.sch ?? { id: p?.id ?? null, impegno: impegno?.id ?? null, campo: p ? p.campo : impegno?.campo ?? ultima?.campo ?? null, assistDa: [...(p?.assistDa ?? [])], posizioni: [...(p?.posizioni ?? [])], tiri: p?.tiri ?? null, reti: (p?.reti ?? []).map(r => ({ ...r })), conti: Object.fromEntries(CONT.map(t => [t.id, p?.[t.id] ?? 0])) };
+  for (const c of campi) $('m-' + c).value = b?.campi?.[c] ?? (p ?? impegno)?.[c] ?? (c === 'data' ? S.oggi() : '');
+  attivo = null;
+  $('m-punti').open = false;
+  $('m-dove').open = !!(p && (p.posizioni.length || p.luogo || p.note));
+  mostraScheda(); mostraTiri();
   $('d-partita').showModal();
   $('d-partita').scrollTop = 0;
 }
-const segnaBozza = () => bozza.scrivi({ versione: 2, sch, campi: Object.fromEntries(campi.map(c => [c, $('m-' + c).value])) });
-$('f-partita').addEventListener('input', segnaBozza);
+const segnaBozza = () => bozza.scrivi({ versione: 3, sch, campi: Object.fromEntries(campi.map(c => [c, $('m-' + c).value])) });
+$('f-partita').addEventListener('input', () => { mostraTiri(); segnaBozza(); });
 $('m-annulla').onclick = () => $('d-partita').close();
 $('d-partita').addEventListener('close', () => bozza.scrivi(null));
 $('nuova').onclick = $('nuova2').onclick = () => apri();
@@ -217,27 +283,32 @@ $('f-partita').addEventListener('submit', e => {
   const err = t => { $('m-errore').textContent = t; $('m-errore').scrollIntoView({ block: 'nearest' }); };
   const n = id => { const i = $(id); return i.validity.badInput ? NaN : i.value === '' ? null : Number(i.value); };
   const vecchia = stato.partite.find(x => x.id === sch.id);
+  const td = n('m-tiriDentro'), tf = n('m-tiriFuori');
+  if ((td === null) !== (tf === null)) return err('Scrivi sia i tiri da dentro sia quelli da fuori area, anche 0, oppure lasciali vuoti.');
   const p = {
     id: sch.id ?? S.nuovoId(), data: $('m-data').value, avversario: $('m-avversario').value.trim(), campo: sch.campo, reti: sch.reti,
-    fatti: n('m-fatti'), subiti: n('m-subiti'), minuti: n('m-minuti'), tiri: n('m-tiri'), specchio: n('m-specchio'), voto: n('m-voto'),
+    fatti: n('m-fatti'), subiti: n('m-subiti'), minuti: n('m-minuti'), tiriDentro: td, tiriFuori: tf, tiri: td === null ? sch.tiri : td + tf, km: n('m-km'), ora: $('m-ora').value || null, luogo: $('m-luogo').value, note: $('m-note').value,
+    assistDa: sch.assistDa, posizioni: sch.posizioni, specchio: n('m-specchio'), voto: n('m-voto'),
     ...sch.conti, creata: vecchia?.creata ?? Date.now(),
   };
-  for (const [k, nome] of [['fatti', 'Il risultato'], ['subiti', 'Il risultato'], ['minuti', 'I minuti'], ['tiri', 'I tiri'], ['specchio', 'I tiri nello specchio']])
+  for (const [k, nome] of [['fatti', 'Il risultato'], ['subiti', 'Il risultato'], ['minuti', 'I minuti'], ['tiriDentro', 'I tiri da dentro l’area'], ['tiriFuori', 'I tiri da fuori area'], ['specchio', 'I tiri nello specchio']])
     if (p[k] !== null && !(Number.isInteger(p[k]) && p[k] >= 0 && (k === 'minuti' || p[k] <= 99))) return err(`${nome}: scrivi numeri interi${k === 'minuti' ? '.' : ' da 0 a 99.'}`);
+  if (Number.isNaN(p.km)) return err('I chilometri percorsi vanno da 0,1 a 25.');
   const errore = S.controlla(p);
   if (errore) return err(errore);
-  // Le partite vere non si mescolano mai con quelle inventate.
-  const esempi = stato.partite.some(x => x.esempio), prima = stato.partite;
-  stato.partite = [...stato.partite.filter(x => !x.esempio && x.id !== p.id), p];
-  if (!registra()) { stato.partite = prima; return err('Non sono riuscito a salvare: la memoria del browser è piena o bloccata.'); }
+  const prima = fotografa(), esempi = viaEsempi();
+  stato.partite = [...stato.partite.filter(x => x.id !== p.id), S.pulisciPartita(p)];
+  // La partita del calendario è diventata una partita giocata.
+  stato.impegni = stato.impegni.filter(i => i.id !== sch.impegno);
+  if (!registra()) { Object.assign(stato, prima); return err('Non sono riuscito a salvare: la memoria del browser è piena o bloccata.'); }
   $('d-partita').close();
   mostraNelFiltro(p);
   tutto();
   avvisa(esempi ? 'Partita salvata. Ho tolto quelle di esempio.' : 'Partita salvata.');
   navigator.storage?.persist?.().catch(() => {});
 });
-$('metti-esempi').onclick = () => { $('messaggio').hidden = true; stato.partite = S.esempi(); Object.assign(filtro, { anno: S.anni(stato.partite)[0], mese: 'tutti', campo: 'tutti' }); registra(); tutto(); };
-$('togli-esempi').onclick = () => { stato.partite = stato.partite.filter(p => !p.esempio); registra(); tutto(); };
+$('metti-esempi').onclick = () => { $('messaggio').hidden = true; viaEsempi(); stato.partite = S.esempi(); if (!stato.impegni.length && !stato.infortuni.length) Object.assign(stato, A.esempiAgenda()); Object.assign(filtro, { anno: S.anni(stato.partite)[0], mese: 'tutti', campo: 'tutti' }); registra(); tutto(); };
+$('togli-esempi').onclick = () => { viaEsempi(); registra(); tutto(); };
 
 /* ---------- Progressi ---------- */
 $('zone').append(...S.TIPI.map(t => h('button', { type: 'button', id: 'z-' + t.id, onclick: () => scegli(t.id) }, h('b'), t.nome)));
@@ -538,13 +609,14 @@ $('file-excel').onchange = async e => {
   $('i-no').textContent = partite.length ? 'Annulla' : 'Chiudi';
   $('i-si').onclick = () => {
     $('d-importa').close();
-    const prima = stato.partite, filtroPrima = { ...filtro };
-    stato.partite = [...prima.filter(p => !p.esempio), ...partite];
-    if (!registra()) { stato.partite = prima; return; }
+    const prima = fotografa(), filtroPrima = { ...filtro };
+    viaEsempi();
+    stato.partite = [...stato.partite, ...partite];
+    if (!registra()) { Object.assign(stato, prima); return; }
     Object.assign(filtro, { anno: 'tutti', mese: 'tutti', campo: 'tutti' });
     tutto();
     location.hash = 'home';
-    avvisa(`${quanti(partite.length, 'partita importata', 'partite importate')}.`, () => { stato.partite = prima; Object.assign(filtro, filtroPrima); registra(); tutto(); });
+    avvisa(`${quanti(partite.length, 'partita importata', 'partite importate')}.`, () => { Object.assign(stato, prima); Object.assign(filtro, filtroPrima); registra(); tutto(); });
   };
   $('d-importa').showModal();
 };
@@ -552,8 +624,8 @@ $('i-no').onclick = () => $('d-importa').close();
 $('vai-excel').onclick = () => (location.hash = 'backup');
 
 $('esporta').onclick = async () => {
-  const partite = stato.partite.filter(p => !p.esempio);
-  const data = JSON.stringify({ app: 'bomber', versione: 2, creato: new Date().toISOString(), partite, profilo: stato.profilo });
+  const [partite, impegni, infortuni] = ['partite', 'impegni', 'infortuni'].map(k => stato[k].filter(x => !x.esempio));
+  const data = JSON.stringify({ app: 'bomber', versione: 3, creato: new Date().toISOString(), partite, impegni, infortuni, profilo: stato.profilo });
   if (!(await salvaFile(`bomber-backup-${S.oggi()}.json`, data, 'application/json'))) return;
   stato.backup = S.oggi();
   registra(); mostraBackup();
@@ -564,18 +636,23 @@ $('file-backup').onchange = async e => {
   e.target.value = '';
   if (!file) return;
   let b;
-  try { b = S.leggiBackup(await file.text()); } catch (x) { return avvisa(x.message); }
+  try {
+    b = S.leggiBackup(await file.text());
+    const agenda = A.pulisciAgenda(b);
+    if (['impegni', 'infortuni'].some(k => (b[k]?.length ?? 0) !== agenda[k].length)) throw new Error('Il backup contiene dati rovinati: non ho cambiato nulla.');
+    Object.assign(b, agenda);
+  } catch (x) { return avvisa(x.message); }
   const mie = stato.partite.filter(p => !p.esempio).length;
-  if (!(await conferma(`Il backup contiene ${quanti(b.partite.length, 'partita', 'partite')}. Prenderà il posto di quello che c’è ora su questo telefono (${quanti(mie, 'partita', 'partite')}), profilo compreso.`, 'Importa'))) return;
-  const prima = { partite: stato.partite, profilo: stato.profilo };
+  if (!(await conferma(`Il backup contiene ${quanti(b.partite.length, 'partita', 'partite')}. Prenderà il posto di quello che c’è ora su questo telefono (${quanti(mie, 'partita', 'partite')}), profilo, calendario e infortuni compresi.`, 'Importa'))) return;
+  const prima = { ...fotografa(), profilo: stato.profilo };
   Object.assign(stato, b);
   if (!registra()) Object.assign(stato, prima);
   else avvisa('Backup importato.', () => { Object.assign(stato, prima); registra(); ricarica(); });
   ricarica();
 };
 $('cancella-tutto').onclick = async () => {
-  if (!(await conferma('Cancello tutte le partite, il profilo e la foto? Senza un backup non si recuperano.', 'Cancella tutto'))) return;
-  Object.assign(stato, { partite: [], profilo: S.pulisciProfilo(), backup: null });
+  if (!(await conferma('Cancello partite, calendario, infortuni, profilo e foto? Senza un backup non si recuperano.', 'Cancella tutto'))) return;
+  Object.assign(stato, { partite: [], impegni: [], infortuni: [], profilo: S.pulisciProfilo(), backup: null });
   registra(); ricarica();
   avvisa('Ho cancellato tutto.');
 };
@@ -584,14 +661,20 @@ function mostraBackup() {
 }
 
 /* ---------- Avvio ---------- */
-function tutto() { mostraFiltri(); mostraHome(); mostraPartite(); mostraProgressi(); mostraCarta(); mostraBackup(); }
+const agenda = avviaAgenda({ $, h, stato, registra, avvisa, salvaFile, viaEsempi, fotografa, apri, golAssist, descriviReti, scelte, filtro, tutto: () => tutto() });
+function tutto() { mostraFiltri(); mostraHome(); mostraPartite(); mostraProgressi(); mostraCarta(); mostraBackup(); agenda.mostra(); }
 function ricarica() { riempiProfilo(); mostraAspetto(); rifai(); tutto(); }
-const VISTE = ['home', 'partite', 'progressi', 'profilo', 'backup'];
+const VISTE = ['home', 'partite', 'calendario', 'progressi', 'profilo', 'campo', 'infermeria', 'backup'];
+// Partite e Profilo hanno più pagine, scelte dalla barra sotto il titolo.
+const PAGINE = [[['partite', 'Giocate'], ['calendario', 'Calendario']], [['profilo', 'Carta'], ['campo', 'Mappa del campo'], ['infermeria', 'Infermeria']]];
 function vista() {
   const v = VISTE.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
   for (const x of VISTE) $('v-' + x).hidden = x !== v;
-  for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  $('filtri').hidden = v === 'profilo' || v === 'backup';
+  const g = PAGINE.find(g => g.some(([k]) => k === v));
+  $('sotto').hidden = !g;
+  $('sotto').replaceChildren(...(g ?? []).map(([k, nome]) => h('a', { href: '#' + k, textContent: nome })));
+  for (const a of document.querySelectorAll('nav a')) a.getAttribute('href') === '#' + v || (a.closest('header') && g && a.getAttribute('href') === '#' + g[0][0]) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  $('filtri').hidden = ['profilo', 'backup', 'calendario', 'infermeria'].includes(v);
   scrollTo(0, 0);
   if (v === 'progressi') caricaOmino();
 }
@@ -600,6 +683,6 @@ ricarica();
 vista();
 if (problema) avvisa(problema);
 const b = bozza.leggi();
-if (b?.versione === 2) apri(stato.partite.find(p => p.id === b.sch.id), b);
+if (b?.versione === 3) apri(stato.partite.find(p => p.id === b.sch.id), b);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.claude) navigator.serviceWorker.register('sw.js').catch(() => {});
