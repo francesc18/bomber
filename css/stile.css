@@ -3,7 +3,7 @@
 @font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2)}
 @font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(../fonts/barlow-condensed-latin-800-normal.woff2)}
 :root{color-scheme:light;--azzurro:#0b5fd0;--giallo:#ffd21f;--ink:#15151c;--grigio:#5b5f6e;--riga:#dfe3ec;
---c-destro:#257de0;--c-sinistro:#f47230;--c-testa:#00b894;--c-petto:#f2a600;--c-altro:#ee7fac;--c-gol:#6a4ce2;--c-assist:#00b894;--barra:calc(62px + env(safe-area-inset-bottom,0px))}
+--c-destro:#257de0;--c-sinistro:#f47230;--c-testa:#00b894;--c-petto:#f2a600;--c-altro:#ee7fac;--c-ignoto:#9aa1b3;--c-gol:#6a4ce2;--c-assist:#00b894;--barra:calc(62px + env(safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -109,7 +109,9 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,t
 #carta #c-voto{position:absolute;top:0;right:0;margin:0;background:#fff;color:var(--ink);border-radius:0 0 0 8px;padding:6px 10px 5px;line-height:1.1;font-size:13px}#c-voto b{display:block;font:800 36px/1 "Barlow Condensed",sans-serif}
 #carte{display:flex;gap:8px;flex-wrap:wrap}#carte button{min-width:44px;min-height:44px}
 #profilo{display:grid;gap:14px;margin-top:18px;max-width:560px}
-.solo h2:nth-of-type(2){margin-top:36px}
+.solo h2:not(:first-child){margin-top:40px}.solo ol{padding-left:22px;margin:12px 0}.solo li{margin:4px 0}
+.link{border:0;background:none;padding:0;color:var(--azzurro);text-decoration:underline}.link:hover{background:none}
+#i-riepilogo{font-size:18px;font-weight:600}#i-righe{max-height:38vh;overflow-y:auto;margin-top:6px}#i-righe li{padding:8px 0;border-bottom:1px solid var(--riga);overflow-wrap:anywhere}
 
 dialog{border:0;border-radius:12px;padding:20px 18px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#04224fb0}

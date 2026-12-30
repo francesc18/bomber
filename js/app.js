@@ -189,7 +189,7 @@ function mostraScheda() {
       m.value = r[k] ?? '';
       return m;
     };
-    return h('div', { className: 'rete' }, menu('con', S.TIPI, 'con cosa'), menu('come', S.COME, 'come'),
+    return h('div', { className: 'rete' }, menu('con', S.TIPI.filter(t => t.id !== 'ignoto' || r.con === 'ignoto'), 'con cosa'), menu('come', S.COME, 'come'),
       h('button', { type: 'button', textContent: '×', ariaLabel: `Togli il gol ${i + 1}`, onclick: () => { sch.reti.splice(i, 1); mostraScheda(); segnaBozza(); $('m-gol').focus(); } }));
   }));
 }
@@ -247,18 +247,19 @@ function scegli(id) {
 }
 function mostraZona() {
   const t = S.totali(scelte());
-  // "Altro" non corrisponde a una parte dell'omino: compare solo se serve.
-  $('z-altro').hidden = !t.tipi.altro;
-  if (zona === 'altro' && !t.tipi.altro) zona = null;
-  $('zone').style.setProperty('--n', t.tipi.altro ? 5 : 4);
+  // "Altro" e "Non indicato" non corrispondono a una parte dell'omino: compaiono solo se servono.
+  const senza = ['altro', 'ignoto'];
+  for (const k of senza) $('z-' + k).hidden = !t.tipi[k];
+  if (senza.includes(zona) && !t.tipi[zona]) zona = null;
+  $('zone').style.setProperty('--n', 4 + senza.filter(k => t.tipi[k]).length);
   for (const x of S.TIPI) {
     $('z-' + x.id).querySelector('b').textContent = t.tipi[x.id];
     $('z-' + x.id).setAttribute('aria-pressed', x.id === zona);
   }
   const x = S.TIPI.find(y => y.id === zona), n = zona && t.tipi[zona];
-  $('frase').textContent = !x ? 'Tocca l’omino' : n ? `Hai segnato ${n} gol ${x.frase}` : `Ancora nessun gol ${x.frase}`;
+  $('frase').textContent = !x ? 'Tocca l’omino' : n ? (zona === 'ignoto' ? `${n} gol da precisare` : `Hai segnato ${n} gol ${x.frase}`) : `Ancora nessun gol ${x.frase}`;
   $('fumetto').textContent = n ?? '';
-  $('fumetto').hidden = !x || !omino || zona === 'altro';
+  $('fumetto').hidden = !x || !omino || senza.includes(zona);
   omino?.evidenzia(zona);
 }
 function mostraProgressi() {
@@ -479,21 +480,81 @@ for (const t of ['pointerup', 'pointercancel']) $('foto').addEventListener(t, ()
 /* ---------- Backup ---------- */
 // Nell'anteprima su claude.ai i file si salvano con la sua funzione apposita; altrove con un normale download.
 const scarica = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
-$('esporta').onclick = async () => {
-  const partite = stato.partite.filter(p => !p.esempio);
-  const data = JSON.stringify({ app: 'bomber', versione: 2, creato: new Date().toISOString(), partite, profilo: stato.profilo });
-  const filename = `bomber-backup-${S.oggi()}.json`;
+// Restituisce true se il file è stato consegnato; altrimenti avvisa.
+async function salvaFile(filename, dati, tipo) {
+  const data = new Blob([dati], { type: tipo });
   try {
     if (scarica) {
       const d = await scarica;
-      if (!d) return avvisa('Questa anteprima non può salvare file.');
+      if (!d) { avvisa('Questa anteprima non può salvare file.'); return false; }
       await d.save({ filename, data });
     } else {
-      const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      const url = URL.createObjectURL(data);
       h('a', { href: url, download: filename }).click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
-  } catch { return avvisa('Il backup non è stato salvato.'); }
+    return true;
+  } catch (e) { console.warn(e); avvisa('Il file non è stato salvato.'); return false; }
+}
+
+/* Partite passate da Excel */
+$('modello').onclick = async () => {
+  try {
+    const { creaModello } = await import('./excel.js');
+    if (await salvaFile('bomber-modello-partite.xlsx', creaModello(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) avvisa('Modello pronto. Lo trovi tra i download.');
+  } catch (e) { console.error(e); avvisa('Non sono riuscito a preparare il modello. Controlla la connessione e riprova.'); }
+};
+$('file-excel').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (file.size > 1e7) return avvisa('Il file è troppo grande: il massimo è 10 MB.');
+  let esito;
+  try {
+    const [{ leggiExcel, ErroreExcel }, { partiteDaRighe }] = await Promise.all([import('./excel.js'), import('./importa.js')]);
+    try {
+      const { fogli, da1904 } = leggiExcel(await file.arrayBuffer());
+      // Il foglio degli esempi del modello non va importato.
+      for (const f of fogli.filter(f => f.nome !== 'Esempi')) {
+        const r = partiteDaRighe(f.righe, { esistenti: stato.partite.filter(p => !p.esempio), da1904 });
+        if (r && (!esito || r.partite.length + r.problemi.length + r.doppie > esito.partite.length + esito.problemi.length + esito.doppie)) esito = r;
+      }
+    } catch (x) { if (x instanceof ErroreExcel) return avvisa(x.message); throw x; }
+  } catch (x) { console.error(x); return avvisa('Non sono riuscito a leggere il file. Controlla la connessione e riprova.'); }
+  if (!esito) return avvisa('Non trovo le colonne Data, Calcio a e Gol. Usa il modello dell’app senza cambiare i titoli.');
+  const { partite, problemi, doppie } = esito;
+  if (!partite.length && !problemi.length && !doppie) return avvisa('Il foglio "Partite" è vuoto.');
+
+  const t = S.totali(partite), date = partite.map(p => p.data).sort();
+  $('i-riepilogo').textContent = !partite.length ? 'Nessuna partita nuova da importare.'
+    : `${quanti(partite.length, 'partita nuova', 'partite nuove')}, ${partite.length === 1 ? 'del ' + S.dataItaliana(date[0]) : `dal ${S.dataItaliana(date[0])} al ${S.dataItaliana(date.at(-1))}`}: ${t.gol} gol e ${t.assist} assist.`;
+  $('i-doppie').hidden = !doppie;
+  $('i-doppie').textContent = doppie === 1 ? '1 partita c’è già nell’app: la salto.' : `${doppie} partite ci sono già nell’app: le salto.`;
+  $('i-problemi').hidden = !problemi.length;
+  $('i-titolo-problemi').textContent = `${quanti(problemi.length, 'riga da correggere', 'righe da correggere')}. Non ${problemi.length === 1 ? 'verrà importata' : 'verranno importate'}:`;
+  $('i-righe').replaceChildren(...problemi.slice(0, 50).map(p => h('li', {}, h('b', { textContent: `Riga ${p.riga}: ` }), p.testo)), ...(problemi.length > 50 ? [h('li', { textContent: `e altre ${problemi.length - 50}.` })] : []));
+  $('i-si').hidden = !partite.length;
+  $('i-si').textContent = `Importa ${quanti(partite.length, 'partita', 'partite')}`;
+  $('i-no').textContent = partite.length ? 'Annulla' : 'Chiudi';
+  $('i-si').onclick = () => {
+    $('d-importa').close();
+    const prima = stato.partite, filtroPrima = { ...filtro };
+    stato.partite = [...prima.filter(p => !p.esempio), ...partite];
+    if (!registra()) { stato.partite = prima; return; }
+    Object.assign(filtro, { anno: 'tutti', mese: 'tutti', campo: 'tutti' });
+    tutto();
+    location.hash = 'home';
+    avvisa(`${quanti(partite.length, 'partita importata', 'partite importate')}.`, () => { stato.partite = prima; Object.assign(filtro, filtroPrima); registra(); tutto(); });
+  };
+  $('d-importa').showModal();
+};
+$('i-no').onclick = () => $('d-importa').close();
+$('vai-excel').onclick = () => (location.hash = 'backup');
+
+$('esporta').onclick = async () => {
+  const partite = stato.partite.filter(p => !p.esempio);
+  const data = JSON.stringify({ app: 'bomber', versione: 2, creato: new Date().toISOString(), partite, profilo: stato.profilo });
+  if (!(await salvaFile(`bomber-backup-${S.oggi()}.json`, data, 'application/json'))) return;
   stato.backup = S.oggi();
   registra(); mostraBackup();
   avvisa(`Backup pronto: ${quanti(partite.length, 'partita', 'partite')}. Controlla che il file sia tra i download.`);

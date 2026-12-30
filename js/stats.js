@@ -5,6 +5,8 @@ export const TIPI = [
   { id: 'testa', nome: 'Testa', frase: 'di testa' },
   { id: 'petto', nome: 'Petto', frase: 'di petto' },
   { id: 'altro', nome: 'Altro', frase: 'in altro modo' },
+  // Gol importati di cui si conosce solo il numero.
+  { id: 'ignoto', nome: 'Non indicato', frase: 'da precisare' },
 ];
 export const COME = [
   { id: 'azione', nome: 'Azione', frase: 'su azione' },

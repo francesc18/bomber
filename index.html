@@ -20,7 +20,7 @@
     <a href="#partite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v3M19 3v3M3 9h18M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 14h8M8 17h5"/></svg>Partite</a>
     <a href="#progressi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 12l4-2h6l4 2M9 10v6l-1 6M15 10v6l1 6M9 16h6"/></svg>Progressi</a>
     <a href="#profilo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM12 6a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 16c0-4 8-4 8 0M8 19h8"/></svg>Profilo</a>
-    <a href="#backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Backup</a>
+    <a href="#backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Dati</a>
   </nav>
 </header>
 
@@ -50,6 +50,7 @@
         <h2>Ancora nessuna partita</h2>
         <p>Aggiungi la prima, anche se non hai segnato: serve per calcolare la media giusta.</p>
         <button id="metti-esempi" type="button">Prova con partite di esempio</button>
+        <p>Hai già giocato tante partite? <button id="vai-excel" class="link" type="button">Importale da un file Excel</button></p>
       </div>
       <div id="cruscotto">
         <div>
@@ -142,6 +143,11 @@
 
   <section id="v-backup" hidden>
     <div class="foglio solo">
+      <h2>Partite passate da Excel</h2>
+      <p>Per caricare in una volta sola le partite già giocate. Quelle nuove si aggiungono dall’app, una alla volta.</p>
+      <ol><li>Scarica il modello e aprilo con Excel, Fogli Google o Numbers.</li><li>Scrivi una riga per ogni partita. Bastano data, tipo di calcio e numero di gol.</li><li>Importa il file: prima di salvare vedrai un riepilogo.</li></ol>
+      <div class="riga"><button id="modello" type="button">Scarica il modello</button>
+      <label class="bottone forte" for="file-excel">Importa da Excel</label><input id="file-excel" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="nascosto"></div>
       <h2>Backup</h2>
       <p>Partite, profilo e foto sono salvati solo in questo browser. Se cancelli i dati del sito o cambi telefono si perdono, a meno di avere un backup.</p>
       <p id="ultimo-backup"></p>
@@ -179,6 +185,13 @@
 <dialog id="d-conferma" aria-labelledby="k-testo">
   <p id="k-testo"></p>
   <div class="riga"><button id="k-si" class="forte" type="button"></button><button id="k-no" type="button">Annulla</button></div>
+</dialog>
+<dialog id="d-importa" aria-labelledby="i-titolo">
+  <h2 id="i-titolo">Importa da Excel</h2>
+  <p id="i-riepilogo"></p>
+  <p id="i-doppie"></p>
+  <div id="i-problemi"><h3 id="i-titolo-problemi"></h3><ul id="i-righe"></ul></div>
+  <div class="riga"><button id="i-si" class="forte" type="button"></button><button id="i-no" type="button"></button></div>
 </dialog>
 <div id="messaggio" role="status" hidden><span></span> <button type="button" hidden>Annulla</button></div>
 <script type="module" src="js/app.js"></script>
