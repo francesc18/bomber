@@ -7,12 +7,12 @@ const CON = TIPI.filter(t => ['destro', 'sinistro', 'testa', 'petto'].includes(t
 export const VOCI_GOL = [...CON.flatMap(c => COME.map(m => c.nome + (m.id === 'azione' ? '' : ' ' + m.frase))), 'Altro', 'Non ricordo'];
 
 export const COLONNE = [
-  { id: 'data', nome: 'Data', larga: 13, obbligo: true }, { id: 'campo', nome: 'Calcio a', larga: 10, obbligo: true, alias: ['campo', 'tipo di calcio', 'tipologia', 'calcio', 'tipo campo'] },
-  { id: 'gol', nome: 'Gol', larga: 8, obbligo: true, alias: ['goal', 'gol totali', 'gol fatti', 'reti'] }, { id: 'assist', nome: 'Assist', larga: 8 },
+  { id: 'data', nome: 'Data', larga: 14, obbligo: true }, { id: 'campo', nome: 'Calcio a', larga: 14, obbligo: true, alias: ['campo', 'tipo di calcio', 'tipologia', 'calcio', 'tipo campo'] },
+  { id: 'gol', nome: 'Gol', larga: 17, obbligo: true, alias: ['goal', 'gol totali', 'gol fatti', 'reti'] }, { id: 'assist', nome: 'Assist', larga: 8 },
   ...Array.from({ length: MAX_RETI }, (_, i) => ({ id: 'rete' + (i + 1), nome: 'Gol ' + (i + 1), larga: 23 })),
   { id: 'avversario', nome: 'Avversario', larga: 24, alias: ['squadra avversaria', 'contro'] },
   { id: 'fatti', nome: 'Gol tua squadra', larga: 16 }, { id: 'subiti', nome: 'Gol avversari', larga: 14 },
-  { id: 'minuti', nome: 'Minuti giocati', larga: 15, alias: ['minuti'] }, { id: 'voto', nome: 'Voto', larga: 8, alias: ['valutazione'] },
+  { id: 'minuti', nome: 'Minuti giocati', larga: 15, alias: ['minuti'] }, { id: 'voto', nome: 'Voto', larga: 12, alias: ['valutazione'] },
   { id: 'tiri', nome: 'Tiri totali', larga: 12, alias: ['tiri'] }, { id: 'specchio', nome: 'Tiri nello specchio', larga: 19, alias: ['nello specchio', 'tiri in porta'] },
   { id: 'pali', nome: 'Pali', larga: 8, alias: ['pali presi'] }, { id: 'rigoriSbagliati', nome: 'Rigori sbagliati', larga: 16 },
   { id: 'gialli', nome: 'Gialli', larga: 8, alias: ['cartellini gialli'] }, { id: 'rossi', nome: 'Rossi', larga: 8, alias: ['cartellini rossi'] },
