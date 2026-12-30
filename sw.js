@@ -1,5 +1,5 @@
 // Permette di aprire l'app senza rete. Con la rete usa sempre la versione più recente.
-const CACHE = 'bomber-3';
+const CACHE = 'bomber-4';
 const FILE = ['./', 'css/stile.css', 'js/app.js', 'js/stats.js', 'js/store.js', 'js/grafici.js', 'js/omino.js', 'vendor/three.module.js', 'vendor/three.core.js',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'fonts/barlow-condensed-latin-800-normal.woff2',
   'manifest.webmanifest', 'icone/icona-192.png', 'icone/icona-512.png'];

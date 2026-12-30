@@ -1,6 +1,6 @@
 # Bomber (nome provvisorio)
 
-App web per tenere traccia delle proprie partite e dei propri gol, con omino 3D, grafici e figurina.
+App web per tenere traccia delle proprie partite (calcio a 6, 8 e 11): gol, assist, tiri, minuti, cartellini e voto, con statistiche per mese e anno solare, omino 3D, grafici e carta d'identità sportiva.
 
 - I dati restano nel browser (`localStorage`). Non c'è un server.
 - Nessuna compilazione: sono file statici. Per provarla: `npm start` e apri http://localhost:8080

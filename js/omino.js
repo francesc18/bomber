@@ -39,7 +39,8 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
 
   function costruisci(a, numero, nome) {
     libera(perno);
-    zone = { testa: [], destro: [], sinistro: [], altro: [] };
+    // 'altro' non ha una parte del corpo.
+    zone = { testa: [], destro: [], sinistro: [], petto: [] };
     const k = CORPO[a.corpo];
     const mat = (color, roughness = 0.75) => new THREE.MeshStandardMaterial({ color, roughness });
     const add = (zona, geo, m, x, y, z, padre = perno) => {
@@ -80,24 +81,24 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     // Busto: un profilo ruotato, con maglia disegnata sopra.
     const prof = [[0.27, 0], [0.285, 0.05], [0.275, 0.25], [0.315, 0.5], [0.3, 0.6], [0.2, 0.69], [0.1, 0.73]];
     const curva = new THREE.SplineCurve(prof.map(([r, y]) => new THREE.Vector2(r * k, y)));
-    const busto = add('altro', new THREE.LatheGeometry(curva.getSpacedPoints(36), 48),
+    const busto = add('petto', new THREE.LatheGeometry(curva.getSpacedPoints(36), 48),
       new THREE.MeshStandardMaterial({ map: maglia(a, numero, nome), roughness: 0.8, side: THREE.DoubleSide }), 0, 0.98, 0);
     busto.scale.z = 0.72;
     for (const s of [-1, 1]) {
       const m = mat(a.maglia === 'strisce' ? c2 : c1), p = mat(a.pelle), lunga = a.maniche === 'lunghe', br = lunga ? m : p, g = lunga ? 0.014 : 0;
-      arto('altro', m, [s * 0.4 * k, 1.36, 0], [s * 0.27 * k, 1.57, 0], 0.105, 0.115);
-      arto('altro', br, [s * 0.455 * k, 1.13, 0.03], [s * 0.4 * k, 1.36, 0], 0.062 + g, 0.075 + g);
-      arto('altro', br, [s * 0.44 * k, 0.94, 0.12], [s * 0.455 * k, 1.13, 0.03], 0.05 + g, 0.062 + g);
+      arto('petto', m, [s * 0.4 * k, 1.36, 0], [s * 0.27 * k, 1.57, 0], 0.105, 0.115);
+      arto('petto', br, [s * 0.455 * k, 1.13, 0.03], [s * 0.4 * k, 1.36, 0], 0.062 + g, 0.075 + g);
+      arto('petto', br, [s * 0.44 * k, 0.94, 0.12], [s * 0.455 * k, 1.13, 0.03], 0.05 + g, 0.062 + g);
       const guanti = a.guanti === 'si';
-      add('altro', new THREE.SphereGeometry(guanti ? 0.092 : 0.078, 20, 16), guanti ? mat('#2b2f3a', 0.9) : p, s * 0.44 * k, 0.9, 0.14).scale.set(0.8, 1.1, 1);
+      add('petto', new THREE.SphereGeometry(guanti ? 0.092 : 0.078, 20, 16), guanti ? mat('#2b2f3a', 0.9) : p, s * 0.44 * k, 0.9, 0.14).scale.set(0.8, 1.1, 1);
       // La fascia da capitano va sul braccio sinistro.
       if (a.capitano === 'si' && s === 1) {
-        const f = arto('altro', mat(c1 === '#ffd21f' ? '#d3202f' : '#ffd21f'), [0.372 * k, 1.405, 0], [0.33 * k, 1.473, 0], 0.119, 0.121);
-        zone.altro.pop().removeFromParent(); // senza la punta arrotondata
+        const f = arto('petto', mat(c1 === '#ffd21f' ? '#d3202f' : '#ffd21f'), [0.372 * k, 1.405, 0], [0.33 * k, 1.473, 0], 0.119, 0.121);
+        zone.petto.pop().removeFromParent(); // senza la punta arrotondata
         f.material.side = THREE.DoubleSide;
       }
     }
-    const colletto = add('altro', new THREE.TorusGeometry(0.115, 0.026, 12, 32), mat(c2), 0, 1.69, 0);
+    const colletto = add('petto', new THREE.TorusGeometry(0.115, 0.026, 12, 32), mat(c2), 0, 1.69, 0);
     colletto.rotation.x = Math.PI / 2;
 
     // Testa, un po' più grande del vero come nelle statuine.
@@ -225,7 +226,7 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     perno.add(palla);
 
     ancore = {
-      testa: new THREE.Vector3(0, 2.36, 0), altro: new THREE.Vector3(0, 1.42, 0.2),
+      testa: new THREE.Vector3(0, 2.36, 0), petto: new THREE.Vector3(0, 1.42, 0.2),
       destro: new THREE.Vector3(-0.2 * k, 0.62, 0.1), sinistro: new THREE.Vector3(0.2 * k, 0.62, 0.1),
     };
     evidenzia(scelta);

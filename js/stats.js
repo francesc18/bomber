@@ -3,11 +3,20 @@ export const TIPI = [
   { id: 'destro', nome: 'Destro', frase: 'di destro' },
   { id: 'sinistro', nome: 'Sinistro', frase: 'di sinistro' },
   { id: 'testa', nome: 'Testa', frase: 'di testa' },
+  { id: 'petto', nome: 'Petto', frase: 'di petto' },
   { id: 'altro', nome: 'Altro', frase: 'in altro modo' },
 ];
+export const COME = [
+  { id: 'azione', nome: 'Azione', frase: 'su azione' },
+  { id: 'punizione', nome: 'Punizione', frase: 'su punizione' },
+  { id: 'rigore', nome: 'Rigore', frase: 'su rigore' },
+  { id: 'rovesciata', nome: 'Rovesciata', frase: 'in rovesciata' },
+];
+export const CAMPI = [6, 8, 11];
+export const MESI_INTERI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
-export const golPartita = p => TIPI.reduce((s, t) => s + p.gol[t.id], 0);
+export const golPartita = p => p.reti.length;
 export const ordina = ps => [...ps].sort((a, b) => b.data.localeCompare(a.data) || b.creata - a.creata);
 
 export function oggi(d = new Date()) {
@@ -17,22 +26,28 @@ export function dataItaliana(s) {
   const [a, m, g] = s.split('-').map(Number);
   return `${g} ${MESI[m - 1]} ${a}`;
 }
-// La stagione va dal 1° luglio al 30 giugno.
-export function stagione(s) {
-  const [a, m] = s.split('-').map(Number);
-  const i = m >= 7 ? a : a - 1;
-  return `${i}/${String((i + 1) % 100).padStart(2, '0')}`;
-}
-export const stagioni = ps => [...new Set(ps.map(p => stagione(p.data)))].sort().reverse();
+export const anni = ps => [...new Set(ps.map(p => p.data.slice(0, 4)))].sort().reverse();
+// anno e mese sono 'tutti' oppure '2026' e '01'...'12'; campo è 'tutti' oppure 6, 8, 11.
+export const filtra = (ps, { anno = 'tutti', mese = 'tutti', campo = 'tutti' }) => ps.filter(p =>
+  (anno === 'tutti' || p.data.slice(0, 4) === anno) && (mese === 'tutti' || p.data.slice(5, 7) === mese) && (campo === 'tutti' || p.campo === Number(campo)));
 
+// Minuti, tiri e voto sono facoltativi: per ognuno tengo anche in quante partite sono stati scritti.
 export function totali(ps) {
-  const t = { partite: ps.length, gol: 0, assist: 0, tipi: Object.fromEntries(TIPI.map(x => [x.id, 0])) };
+  const zeri = xs => Object.fromEntries(xs.map(x => [x.id, 0]));
+  const t = { partite: ps.length, gol: 0, assist: 0, tipi: zeri(TIPI), come: zeri(COME), doppiette: 0, triplette: 0, rigoriSbagliati: 0, pali: 0, gialli: 0, rossi: 0 };
+  for (const k of ['minuti', 'tiri', 'specchio', 'voto']) t[k] = { tot: 0, n: 0 };
   for (const p of ps) {
-    for (const x of TIPI) t.tipi[x.id] += p.gol[x.id];
-    t.gol += golPartita(p);
-    t.assist += p.assist;
+    for (const r of p.reti) { t.tipi[r.con]++; if (r.come) t.come[r.come]++; }
+    const g = golPartita(p);
+    t.gol += g;
+    if (g >= 2) t.doppiette++;
+    if (g >= 3) t.triplette++;
+    for (const k of ['assist', 'rigoriSbagliati', 'pali', 'gialli', 'rossi']) t[k] += p[k];
+    for (const k of ['minuti', 'tiri', 'specchio', 'voto']) if (p[k] !== null) { t[k].tot += p[k]; t[k].n++; }
   }
   t.media = t.partite ? t.gol / t.partite : 0;
+  t.mediaAssist = t.partite ? t.assist / t.partite : 0;
+  t.votoMedio = t.voto.n ? t.voto.tot / t.voto.n : null;
   return t;
 }
 
@@ -63,11 +78,16 @@ export function andamento(ps) {
 
 // Restituisce il messaggio d'errore, o null se la partita va bene.
 export function controlla(p) {
+  const g = golPartita(p);
   if (!dataValida(p.data)) return 'Scegli la data della partita.';
   if (p.data > oggi()) return 'La data è nel futuro.';
+  if (!CAMPI.includes(p.campo)) return 'Scegli se era calcio a 6, a 8 o a 11.';
   if ((p.fatti === null) !== (p.subiti === null)) return 'Scrivi tutti e due i numeri del risultato, oppure lasciali vuoti.';
-  if (p.fatti !== null && golPartita(p) + p.assist > p.fatti)
-    return `La squadra ha fatto ${p.fatti} gol, ma tra gol e assist ne hai segnati ${golPartita(p) + p.assist}.`;
+  if (p.fatti !== null && g + p.assist > p.fatti)
+    return `La squadra ha fatto ${p.fatti} gol, ma tra gol e assist ne hai segnati ${g + p.assist}.`;
+  if (p.minuti !== null && (p.minuti < 1 || p.minuti > 130)) return 'I minuti giocati vanno da 1 a 130.';
+  if (p.specchio !== null && p.specchio < g) return `Hai segnato ${g} gol: i tiri nello specchio devono essere almeno ${g}.`;
+  if (p.tiri !== null && p.tiri < Math.max(g, p.specchio ?? 0)) return `I tiri totali devono essere almeno ${Math.max(g, p.specchio ?? 0)}, contando gol e tiri nello specchio.`;
   return null;
 }
 function dataValida(s) {
@@ -76,22 +96,36 @@ function dataValida(s) {
   return a >= 1900 && d.getFullYear() === a && d.getMonth() === m - 1 && d.getDate() === g;
 }
 
-const intero = v => Number.isInteger(v) && v >= 0 && v <= 99;
+const intero = (v, max = 99) => Number.isInteger(v) && v >= 0 && v <= max;
 const testo = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-// Rimette in ordine una partita letta da memoria o da backup. Se non è valida restituisce null.
-export function pulisciPartita(p) {
-  if (!p || typeof p !== 'object' || !dataValida(p.data) || !p.gol || typeof p.gol !== 'object') return null;
-  const gol = {};
+export const votoValido = v => typeof v === 'number' && v >= 1 && v <= 10 && Number.isInteger(v * 2);
+// I gol di una partita. Nella prima versione dell'app erano solo dei conteggi ({ destro: 2 }).
+function pulisciReti(p) {
+  if (Array.isArray(p.reti)) {
+    if (p.reti.length > 99 || !p.reti.every(r => TIPI.some(t => t.id === r?.con))) return null;
+    return p.reti.map(r => ({ con: r.con, come: COME.some(c => c.id === r.come) ? r.come : null }));
+  }
+  if (!p.gol || typeof p.gol !== 'object') return null;
+  const reti = [];
   for (const t of TIPI) {
     const v = p.gol[t.id] ?? 0;
     if (!intero(v)) return null;
-    gol[t.id] = v;
+    for (let i = 0; i < v; i++) reti.push({ con: t.id, come: null });
   }
-  const ris = intero(p.fatti) && intero(p.subiti);
+  return reti;
+}
+// Rimette in ordine una partita letta da memoria o da backup. Se non è valida restituisce null.
+export function pulisciPartita(p) {
+  if (!p || typeof p !== 'object' || !dataValida(p.data)) return null;
+  const reti = pulisciReti(p);
+  if (!reti) return null;
+  const ris = intero(p.fatti) && intero(p.subiti), forse = (v, max) => (intero(v, max) ? v : null), conta = (v, max) => (intero(v, max) ? v : 0);
   return {
-    id: testo(p.id, 60) || nuovoId(), data: p.data, avversario: testo(p.avversario, 40), gol,
-    fatti: ris ? p.fatti : null, subiti: ris ? p.subiti : null,
-    assist: intero(p.assist) ? p.assist : 0, creata: Number.isFinite(p.creata) ? p.creata : 0,
+    id: testo(p.id, 60) || nuovoId(), data: p.data, avversario: testo(p.avversario, 40), campo: CAMPI.includes(p.campo) ? p.campo : null, reti,
+    fatti: ris ? p.fatti : null, subiti: ris ? p.subiti : null, assist: conta(p.assist),
+    minuti: forse(p.minuti, 130), tiri: forse(p.tiri), specchio: forse(p.specchio), voto: votoValido(p.voto) ? p.voto : null,
+    rigoriSbagliati: conta(p.rigoriSbagliati), pali: conta(p.pali), gialli: conta(p.gialli, 2), rossi: conta(p.rossi, 1),
+    creata: Number.isFinite(p.creata) ? p.creata : 0,
     ...(p.esempio === true ? { esempio: true } : {}),
   };
 }
@@ -115,13 +149,21 @@ export const ASPETTO = {
   capitano: ['no', 'si'], fascia: ['no', 'si'], occhiali: ['no', 'si'], guanti: ['no', 'si'],
 };
 export const RUOLI = ['Portiere', 'Difensore', 'Centrocampista', 'Attaccante'];
+export const PIEDI = ['Destro', 'Sinistro', 'Ambidestro'];
+export const CARTE = ['#ffd21f', '#7fc4f2', '#ff8f5a', '#8fd6a3', '#d9b8f5', '#e4e7ee'];
+export function eta(nascita, d = new Date()) {
+  const [a, m, g] = nascita.split('-').map(Number);
+  return d.getFullYear() - a - (d.getMonth() + 1 < m || (d.getMonth() + 1 === m && d.getDate() < g) ? 1 : 0);
+}
 export function pulisciProfilo(p) {
   p = p && typeof p === 'object' ? p : {};
   const a = p.aspetto && typeof p.aspetto === 'object' ? p.aspetto : {};
   const def = { pelle: 1, coloreCapelli: 1, corpo: 1 };
   const perc = (v, d) => (Number.isFinite(v) && v >= 0 && v <= 100 ? v : d);
   return {
-    nome: testo(p.nome, 24), squadra: testo(p.squadra, 30),
+    nome: testo(p.nome, 24), cognome: testo(p.cognome, 24), squadra: testo(p.squadra, 30), campionato: testo(p.campionato, 40),
+    nascita: dataValida(p.nascita) && p.nascita <= oggi() ? p.nascita : null, piede: PIEDI.includes(p.piede) ? p.piede : null,
+    altezza: Number.isInteger(p.altezza) && p.altezza >= 100 && p.altezza <= 230 ? p.altezza : null, carta: CARTE.includes(p.carta) ? p.carta : CARTE[0],
     ruolo: RUOLI.includes(p.ruolo) ? p.ruolo : 'Attaccante',
     numero: Number.isInteger(p.numero) && p.numero >= 1 && p.numero <= 99 ? p.numero : 9,
     foto: typeof p.foto === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.foto) ? p.foto : null,
@@ -135,7 +177,7 @@ export function leggiBackup(json) {
   let d;
   try { d = JSON.parse(json); } catch { throw new Error('Questo file non è un backup di Bomber.'); }
   if (d?.app !== 'bomber' || !Array.isArray(d.partite)) throw new Error('Questo file non è un backup di Bomber.');
-  if (d.versione !== 1) throw new Error('Questo backup viene da una versione più nuova dell’app.');
+  if (d.versione !== 1 && d.versione !== 2) throw new Error('Questo backup viene da una versione più nuova dell’app.');
   const partite = d.partite.map(pulisciPartita);
   const visti = new Set();
   for (const p of partite) {
@@ -149,12 +191,15 @@ export function leggiBackup(json) {
 // Partite inventate, per provare l'app. Le date sono sempre nel passato.
 export function esempi(base = new Date()) {
   const avv = ['Real Quartiere', 'Atletico Bar Sport', 'Virtus Oratorio', 'Dinamo Parco', 'Sporting Lungomare', 'Olimpia Stazione'];
-  const r = ['1000 0 2 1', '0000 0 0 0', '0100 1 3 2', '0000 0 1 2', '1010 0 2 2', '0000 1 1 0', '1000 0 1 3', '0001 0 2 0', '1100 0 4 1',
-    '0000 0 0 1', '2000 1 3 1', '0010 0 1 1', '1000 0 2 0', '1110 0 3 2', '0100 1 2 2', '2010 1 5 1', '1000 0 1 0', '1101 0 4 3'];
+  // campo, gol (con cosa + come), assist, fatti, subiti, tiri, nello specchio, voto
+  const r = ['6 da 0 2 1 4 2 6.5', '11 - 0 0 0 1 0 5.5', '8 sa 1 3 2 3 2 6.5', '6 - 0 1 2 2 1 5', '11 ta 0 2 2 2 1 6.5', '8 - 1 1 0 3 1 6', '6 da,dp 0 3 3 5 4 7', '11 - 0 2 0 2 1 6',
+    '8 da 0 1 3 4 1 6', '6 pa,sa 0 4 1 5 3 7', '11 - 0 0 1 1 0 5', '8 dr 1 3 1 3 2 7', '6 ta 0 1 1 2 1 6', '11 da 0 2 0 3 2 6.5', '8 - 1 2 2 2 1 6', '6 da,da,so 1 5 2 7 5 8.5', '11 dp 0 1 1 3 2 6.5',
+    '8 - 0 0 2 2 1 5', '6 sa,da 0 3 2 5 3 7', '11 ta 1 2 0 2 2 7', '8 da,dr 0 4 2 5 4 7.5', '6 da,sa,ta 1 6 3 8 6 9', '11 da 0 1 0 3 1 7', '8 da,pa 1 4 3 6 4 8'];
+  const con = { d: 'destro', s: 'sinistro', t: 'testa', p: 'petto' }, come = { a: 'azione', p: 'punizione', r: 'rigore', o: 'rovesciata' };
   return r.map((s, i) => {
-    const [g, a, f, u] = s.split(' ');
-    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 3 - (r.length - 1 - i) * 9);
-    return { id: 'esempio-' + i, data: oggi(d), avversario: avv[i % avv.length], fatti: +f, subiti: +u, assist: +a, creata: i,
-      gol: { destro: +g[0], sinistro: +g[1], testa: +g[2], altro: +g[3] }, esempio: true };
+    const [campo, g, assist, fatti, subiti, tiri, specchio, voto] = s.split(' ').map((v, k) => (k === 1 ? v : Number(v)));
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - 3 - (r.length - 1 - i) * 14);
+    return pulisciPartita({ id: 'esempio-' + i, data: oggi(d), avversario: avv[i % avv.length], campo, reti: g === '-' ? [] : g.split(',').map(x => ({ con: con[x[0]], come: come[x[1]] })),
+      assist, fatti, subiti, tiri, specchio, voto, minuti: campo === 11 ? 70 + (i % 3) * 10 : 45 + (i % 4) * 5, pali: i % 7 === 3 ? 1 : 0, gialli: i % 6 === 4 ? 1 : 0, rigoriSbagliati: i === 14 ? 1 : 0, creata: i, esempio: true });
   });
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Bomber</title>
-<meta name="claude:search" content="App in italiano per segnare le proprie partite di calcio: gol di destro, sinistro, testa, assist e risultato. Mostra i gol su un omino 3D da girare e toccare, grafici a linee, barre e torta, e una figurina da album con la propria foto. Diario del calciatore, contagol, statistiche di calcio.">
+<meta name="claude:search" content="App in italiano per segnare le proprie partite di calcio: gol di destro, sinistro, testa e petto, assist, tiri, minuti, cartellini e voto, per calcio a 6, 8 e 11. Mostra i gol su un omino 3D da girare e toccare, grafici a linee, barre e torta, e una carta d'identità sportiva con la propria foto. Diario del calciatore, contagol, statistiche di calcio.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b5fd0">
 <meta name="description" content="Tieni traccia delle tue partite e dei tuoi gol.">
@@ -16,24 +16,33 @@
 <header>
   <h1>Bomber</h1>
   <nav aria-label="Sezioni">
+    <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"/></svg>Home</a>
     <a href="#partite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v3M19 3v3M3 9h18M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 14h8M8 17h5"/></svg>Partite</a>
     <a href="#progressi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM5 12l4-2h6l4 2M9 10v6l-1 6M15 10v6l1 6M9 16h6"/></svg>Progressi</a>
-    <a href="#figurina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM12 6a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 16c0-4 8-4 8 0M8 19h8"/></svg>Figurina</a>
+    <a href="#profilo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM12 6a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM8 16c0-4 8-4 8 0M8 19h8"/></svg>Profilo</a>
     <a href="#backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 10l5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Backup</a>
   </nav>
 </header>
 
 <p id="avviso-esempi" hidden><span>Stai guardando partite di esempio, inventate.</span> <button id="togli-esempi" type="button">Togli gli esempi</button></p>
 
+<div id="filtri" role="group" aria-label="Filtri">
+  <label>Anno <select id="f-anno"></select></label>
+  <label>Mese <select id="f-mese"></select></label>
+  <label>Calcio <select id="f-campo"><option value="tutti">Tutti</option><option value="6">A 6</option><option value="8">A 8</option><option value="11">A 11</option></select></label>
+</div>
+
 <main>
-  <section id="v-partite">
+  <section id="v-home">
     <div class="campo">
       <dl class="numeri">
-        <div><dt>Gol</dt><dd id="n-gol">0</dd></div>
-        <div><dt>Partite</dt><dd id="n-partite">0</dd></div>
-        <div><dt>Assist</dt><dd id="n-assist">0</dd></div>
-        <div><dt>Gol a partita</dt><dd id="n-media">0</dd></div>
+        <div><dt>Gol</dt><dd id="n-gol"></dd></div>
+        <div><dt>Assist</dt><dd id="n-assist"></dd></div>
+        <div><dt>Partite</dt><dd id="n-partite"></dd></div>
+        <div><dt>Gol a partita</dt><dd id="n-media"></dd></div>
+        <div><dt>Assist a partita</dt><dd id="n-media-assist"></dd></div>
       </dl>
+      <p id="altro-periodo"></p>
       <button id="nuova" class="forte" type="button">Aggiungi partita</button>
     </div>
     <div class="foglio">
@@ -42,13 +51,36 @@
         <p>Aggiungi la prima, anche se non hai segnato: serve per calcolare la media giusta.</p>
         <button id="metti-esempi" type="button">Prova con partite di esempio</button>
       </div>
+      <div id="cruscotto">
+        <div>
+          <h2 id="titolo-mesi"></h2>
+          <p id="mese-migliore"></p>
+          <ul class="legenda"><li><i style="background:var(--c-gol)"></i>Gol</li><li><i style="background:var(--c-assist)"></i>Assist</li></ul>
+          <svg id="g-mesi" class="grafico" role="img" aria-labelledby="titolo-mesi"></svg>
+          <p id="lettura-mesi" class="lettura" aria-live="polite"></p>
+        </div>
+        <div>
+          <h2>Calcio a 6, 8 e 11</h2>
+          <table><thead><tr><th>Calcio</th><th>Partite</th><th>Gol</th><th>Assist</th><th>Gol a partita</th></tr></thead><tbody id="per-campo"></tbody></table>
+        </div>
+        <div class="largo">
+          <h2>Tutte le statistiche</h2>
+          <dl id="tutte"></dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-partite" hidden>
+    <div class="foglio">
+      <div class="testata"><h2>Le tue partite</h2><button id="nuova2" class="forte" type="button">Aggiungi partita</button></div>
+      <p id="nessuna" hidden></p>
       <ul id="lista"></ul>
     </div>
   </section>
 
   <section id="v-progressi" hidden>
     <div class="palco">
-      <label class="filtro">Periodo <select id="periodo"></select></label>
       <div class="scena">
         <canvas id="omino" tabindex="0" role="img" aria-label="Omino 3D. Trascina o usa le frecce per girarlo."></canvas>
         <output id="fumetto" hidden></output>
@@ -60,39 +92,49 @@
       <button id="personalizza" type="button" aria-expanded="false" aria-controls="aspetto">Personalizza l’omino</button>
     </div>
     <div class="foglio">
+      <h2>Come nascono i tuoi gol</h2>
+      <div id="come"></div>
       <h2 id="titolo-andamento"></h2>
       <p id="testo-andamento"></p>
       <div id="tipi-grafico" class="scelte" role="group" aria-label="Tipo di grafico">
         <button type="button" data-tipo="linee">Linee</button><button type="button" data-tipo="barre">Barre</button><button type="button" data-tipo="torta">Torta</button>
       </div>
       <h3 id="titolo-grafico"></h3>
-      <ul id="legenda"></ul>
-      <svg id="grafico" role="img" aria-labelledby="titolo-grafico"></svg>
-      <p id="lettura" aria-live="polite"></p>
+      <ul id="legenda" class="legenda"></ul>
+      <svg id="grafico" class="grafico" role="img" aria-labelledby="titolo-grafico"></svg>
+      <p id="lettura" class="lettura" aria-live="polite"></p>
       <details><summary>Vedi i numeri in tabella</summary>
         <table><thead><tr><th>Mese</th><th>Partite</th><th>Gol</th><th>Media</th></tr></thead><tbody id="tabella"></tbody></table>
       </details>
     </div>
   </section>
 
-  <section id="v-figurina" hidden>
+  <section id="v-profilo" hidden>
     <div class="palco">
       <article id="carta">
-        <div id="riquadro"><img id="foto" alt="" draggable="false" hidden><svg id="sagoma" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 18a21 23 0 1 1 0 46 21 23 0 0 1 0-46zM10 120c0-34 18-46 40-46s40 12 40 46z"/></svg><b id="c-numero"></b></div>
+        <div id="riquadro"><img id="foto" alt="" draggable="false" hidden><svg id="sagoma" viewBox="0 0 100 120" aria-hidden="true"><path d="M50 18a21 23 0 1 1 0 46 21 23 0 0 1 0-46zM10 120c0-34 18-46 40-46s40 12 40 46z"/></svg><b id="c-numero"></b><p id="c-voto"><b></b><span>valutazione</span></p></div>
         <h2 id="c-nome"></h2>
         <p id="c-ruolo"></p>
-        <dl><div><dt>Partite</dt><dd id="c-partite"></dd></div><div><dt>Gol</dt><dd id="c-gol"></dd></div><div><dt>Assist</dt><dd id="c-assist"></dd></div></dl>
+        <dl id="c-numeri"><div><dt>Partite</dt><dd id="c-partite"></dd></div><div><dt>Gol</dt><dd id="c-gol"></dd></div><div><dt>Assist</dt><dd id="c-assist"></dd></div></dl>
+        <dl id="c-dati"></dl>
       </article>
     </div>
     <div class="foglio">
-      <h2>La tua figurina</h2>
-      <p id="aiuto-foto">La foto resta su questo telefono e non viene inviata a nessuno.</p>
+      <h2>La tua carta d’identità sportiva</h2>
+      <p id="spiega-voto"></p>
+      <p id="aiuto-foto"></p>
       <div class="riga"><label class="bottone" for="file-foto">Scegli una foto</label><input id="file-foto" type="file" accept="image/*" class="nascosto"><button id="togli-foto" type="button" hidden>Togli la foto</button></div>
       <label id="zoom-riga" hidden>Ingrandimento <input id="zoom" type="range" min="1" max="4" step="0.05"></label>
+      <fieldset><legend>Colore della carta</legend><div id="carte"></div></fieldset>
       <form id="profilo" autocomplete="off">
-        <label>Nome <input id="p-nome" maxlength="24"></label>
-        <label>Squadra <input id="p-squadra" maxlength="30"></label>
+        <div class="due"><label>Nome <input id="p-nome" maxlength="24"></label>
+        <label>Cognome <input id="p-cognome" maxlength="24"></label></div>
+        <div class="due"><label>Data di nascita <input id="p-nascita" type="date"></label>
+        <label>Altezza in cm <input id="p-altezza" type="number" min="100" max="230" inputmode="numeric"></label></div>
         <div class="due"><label>Ruolo <select id="p-ruolo"></select></label>
+        <label>Piede preferito <select id="p-piede"></select></label></div>
+        <label>Squadra <input id="p-squadra" maxlength="30"></label>
+        <div class="due"><label>Campionato <input id="p-campionato" maxlength="40"></label>
         <label>Numero di maglia <input id="p-numero" type="number" min="1" max="99" inputmode="numeric"></label></div>
       </form>
     </div>
@@ -118,10 +160,18 @@
     <h2 id="d-titolo"></h2>
     <div class="due"><label>Data <input id="m-data" type="date" required></label>
     <label>Avversario <input id="m-avversario" maxlength="40"></label></div>
-    <fieldset><legend>I tuoi gol</legend><div id="contatori"></div></fieldset>
+    <fieldset><legend>Tipo di calcio</legend><div id="m-campo" class="scelte"><button type="button" id="m-campo-6" data-campo="6">A 6</button><button type="button" id="m-campo-8" data-campo="8">A 8</button><button type="button" id="m-campo-11" data-campo="11">A 11</button></div></fieldset>
+    <fieldset><legend id="m-titolo-gol"></legend><div id="m-reti"></div><button id="m-gol" type="button">Aggiungi un gol</button></fieldset>
+    <div id="cont-assist"></div>
     <fieldset><legend>Risultato, se lo ricordi</legend>
       <div class="due"><label>La tua squadra <input id="m-fatti" type="number" min="0" max="99" inputmode="numeric"></label>
       <label>Avversari <input id="m-subiti" type="number" min="0" max="99" inputmode="numeric"></label></div></fieldset>
+    <fieldset><legend>La tua prestazione, se vuoi</legend>
+      <div class="due"><label>Minuti giocati <input id="m-minuti" type="number" min="1" max="130" inputmode="numeric"></label>
+      <label>Il tuo voto <select id="m-voto"></select></label>
+      <label>Tiri totali <input id="m-tiri" type="number" min="0" max="99" inputmode="numeric"></label>
+      <label>Nello specchio <input id="m-specchio" type="number" min="0" max="99" inputmode="numeric"></label></div>
+      <div id="contatori"></div></fieldset>
     <p id="m-errore" role="alert"></p>
     <div class="riga"><button class="forte" type="submit">Salva partita</button><button id="m-annulla" type="button">Annulla</button></div>
   </form>

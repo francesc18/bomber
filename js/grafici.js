@@ -59,7 +59,9 @@ export function disegna(svg, lettura, ps, tipo) {
     if (passo > 14 || mesi.length < 3)
       mesi.forEach((m, i) => m.media !== null && svg.append(el('circle', { cx: X(i), cy: Y(m.media), r: 5, class: 'punto' })));
     const u = mesi.length - 1;
-    svg.append(el('text', { x: Math.min(X(u), W - dx - 12), y: Y(mesi[u].media) - 11, 'text-anchor': 'middle', class: 'valore' }, num(mesi[u].media, 2)));
+    // Se la linea scende verso l'ultimo punto, il numero va sotto, dove non la copre.
+    const scende = u && mesi[u - 1].media > mesi[u].media && Y(mesi[u].media) < H - giu - 26;
+    svg.append(el('text', { x: Math.min(X(u), W - dx - 12), y: Y(mesi[u].media) + (scende ? 21 : -11), 'text-anchor': 'middle', class: 'valore' }, num(mesi[u].media, 2)));
   } else {
     const w = Math.min(24, passo * 0.7);
     mesi.forEach((m, i) => {
@@ -121,5 +123,43 @@ function torta(svg, lettura, ps) {
   svg.append(el('text', { x: cx, y: cy + 10, 'text-anchor': 'middle', class: 'grande' }, t.gol));
   svg.append(el('text', { x: cx, y: cy + 30, 'text-anchor': 'middle' }, 'gol'));
   lettura.textContent = t.gol ? 'Tocca una fetta per i dettagli.' : 'Ancora nessun gol in questo periodo.';
+}
+
+// Gol e assist affiancati, un gruppo per mese (o per anno).
+export function disegnaGruppi(svg, lettura, gruppi, scelto) {
+  svg.replaceChildren();
+  const W = svg.clientWidth, H = 210, sx = 30, dx = 4, su = 14, giu = 26;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('height', H);
+  const { p, cima } = scala(Math.max(1, ...gruppi.flatMap(g => [g.gol, g.assist])), true);
+  const passo = (W - sx - dx) / gruppi.length, Y = v => H - giu - (v / cima) * (H - giu - su);
+  const guida = el('rect', { y: 0, height: H - giu, width: passo, class: 'guida', visibility: 'hidden' });
+  svg.append(guida);
+  for (let v = 0; v <= cima; v += p) {
+    svg.append(el('line', { x1: sx, x2: W - dx, y1: Y(v), y2: Y(v), class: v ? 'griglia' : 'asse' }));
+    svg.append(el('text', { x: sx - 8, y: Y(v) + 4, 'text-anchor': 'end' }, v));
+  }
+  const w = Math.min(18, (passo - 6) / 2), ogni = Math.ceil(27 / passo);
+  gruppi.forEach((g, i) => {
+    const c = sx + passo * (i + 0.5);
+    if (i % ogni === 0) svg.append(el('text', { x: c, y: H - 8, 'text-anchor': 'middle' }, g.nome));
+    [['gol', c - w - 1], ['assist', c + 1]].forEach(([k, x]) => {
+      if (!g[k]) return;
+      const y = Y(g[k]), r = Math.min(4, w / 2);
+      svg.append(el('path', { d: `M${x},${Y(0)}V${y + r}q0,${-r} ${r},${-r}h${w - 2 * r}q${r},0 ${r},${r}V${Y(0)}z`, fill: `var(--c-${k})` }));
+    });
+  });
+  const leggi = i => {
+    const g = gruppi[i];
+    guida.setAttribute('x', sx + passo * i);
+    guida.setAttribute('visibility', 'visible');
+    lettura.textContent = `${g.esteso}: ` + (g.partite ? `${g.gol} gol e ${g.assist} assist in ${quanti(g.partite, 'partita', 'partite')}` : 'nessuna partita');
+  };
+  const tocco = e => leggi(Math.max(0, Math.min(gruppi.length - 1, Math.floor((e.clientX - svg.getBoundingClientRect().left - sx) / passo))));
+  const zona = el('rect', { x: sx, y: 0, width: W - sx - dx, height: H, fill: 'transparent' });
+  zona.addEventListener('pointermove', tocco);
+  zona.addEventListener('pointerdown', tocco);
+  svg.append(zona);
+  if (scelto >= 0) leggi(scelto); else lettura.textContent = 'Tocca una colonna per i dettagli.';
 }
 export { num, quanti };
