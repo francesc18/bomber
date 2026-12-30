@@ -99,20 +99,21 @@ export const nuovoId = () => Date.now().toString(36) + Math.random().toString(36
 
 export const ASPETTO = {
   pelle: ['#f6d3bd', '#e8b48f', '#cf9468', '#a86d45', '#7a4a2d', '#4c2d1e'],
-  capelli: ['corti', 'ricci', 'lunghi', 'rasati', 'nessuno'],
+  capelli: ['corti', 'ricci', 'lunghi', 'rasati', 'cresta', 'coda', 'treccine', 'afro', 'nessuno'],
   coloreCapelli: ['#1d1613', '#4a2d1c', '#8a5a2e', '#d8ab5c', '#a8431f', '#b9b9b9'],
-  barba: ['nessuna', 'pizzetto', 'piena'],
+  barba: ['nessuna', 'baffi', 'pizzetto', 'piena'],
+  occhi: ['#4a2d1c', '#2f7fc1', '#3f8a4f', '#7a8794', '#a5702a'],
   corpo: ['magro', 'medio', 'robusto'],
   maglia: ['unita', 'strisce', 'banda'],
   colore1: ['#0b5fd0', '#d3202f', '#15151c', '#ffffff', '#ffd21f', '#148a45', '#6b2a8c', '#7fc4f2'],
   colore2: ['#ffffff', '#15151c', '#0b5fd0', '#d3202f', '#ffd21f', '#148a45', '#6b2a8c', '#7fc4f2'],
+  // 'auto' segue i colori della maglia.
+  calzoncini: ['auto', '#ffffff', '#15151c', '#0b5fd0', '#d3202f', '#ffd21f', '#148a45', '#6b2a8c', '#7fc4f2'],
+  calzettoni: ['auto', '#ffffff', '#15151c', '#0b5fd0', '#d3202f', '#ffd21f', '#148a45', '#6b2a8c', '#7fc4f2'],
+  scarpini: ['#15151c', '#ffffff', '#d3202f', '#0b5fd0', '#ffd21f', '#b8f22e', '#ff5fa2', '#ff7a1a'],
+  maniche: ['corte', 'lunghe'],
+  capitano: ['no', 'si'], fascia: ['no', 'si'], occhiali: ['no', 'si'], guanti: ['no', 'si'],
 };
-const FOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
-function pulisciViso(v) {
-  if (!v || typeof v.foto !== 'string' || !FOTO.test(v.foto) || !/^#[0-9a-f]{6}$/.test(v.pelle)) return null;
-  if (!Array.isArray(v.punti) || v.punti.length !== 468 * 5 || !v.punti.every(n => Number.isInteger(n) && Math.abs(n) <= 30000)) return null;
-  return { foto: v.foto, punti: v.punti, pelle: v.pelle };
-}
 export const RUOLI = ['Portiere', 'Difensore', 'Centrocampista', 'Attaccante'];
 export function pulisciProfilo(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -123,8 +124,7 @@ export function pulisciProfilo(p) {
     nome: testo(p.nome, 24), squadra: testo(p.squadra, 30),
     ruolo: RUOLI.includes(p.ruolo) ? p.ruolo : 'Attaccante',
     numero: Number.isInteger(p.numero) && p.numero >= 1 && p.numero <= 99 ? p.numero : 9,
-    foto: typeof p.foto === 'string' && FOTO.test(p.foto) ? p.foto : null,
-    viso: pulisciViso(p.viso),
+    foto: typeof p.foto === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.foto) ? p.foto : null,
     fotoX: perc(p.fotoX, 50), fotoY: perc(p.fotoY, 30),
     fotoZoom: Number.isFinite(p.fotoZoom) && p.fotoZoom >= 1 && p.fotoZoom <= 4 ? p.fotoZoom : 1,
     aspetto: Object.fromEntries(Object.entries(ASPETTO).map(([k, v]) => [k, v.includes(a[k]) ? a[k] : v[def[k] ?? 0]])),

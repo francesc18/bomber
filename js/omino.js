@@ -1,7 +1,5 @@
 // L'omino 3D, costruito con forme semplici. Guarda verso +z, quindi il suo destro è a -x.
 import * as THREE from '../vendor/three.module.js';
-import { TRIANGOLI } from './viso-triangoli.js';
-import { daBordo, N, SCALA } from './viso-geometria.js';
 
 const GIALLO = new THREE.Color('#ffb81f');
 const CORPO = { magro: 0.88, medio: 1, robusto: 1.16 };
@@ -39,9 +37,7 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     g.clear();
   }
 
-  function costruisci(a, numero, nome, viso, immagine) {
-    // Con il viso dalla foto, la pelle prende il colore della foto e la barba è già lì.
-    if (viso) a = { ...a, pelle: viso.pelle, barba: 'nessuna' };
+  function costruisci(a, numero, nome) {
     libera(perno);
     zone = { testa: [], destro: [], sinistro: [], altro: [] };
     const k = CORPO[a.corpo];
@@ -65,19 +61,20 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
       return o;
     };
     const c1 = a.colore1, c2 = a.colore2;
+    const calzoncini = a.calzoncini === 'auto' ? c2 : a.calzoncini, calzettoni = a.calzettoni === 'auto' ? c1 : a.calzettoni;
 
     // Gambe: calzoncini, coscia, calzettone, scarpino.
     for (const [zona, s] of [['destro', -1], ['sinistro', 1]]) {
       const x = 0.17 * k * s;
       arto(zona, mat(a.pelle), [x * 1.1, 0.5, 0], [x, 0.95, 0], 0.085 * k, 0.13 * k);
-      arto(zona, mat(c1), [x * 1.2, 0.12, 0], [x * 1.1, 0.5, 0.005], 0.07 * k, 0.1 * k);
+      arto(zona, mat(calzettoni), [x * 1.2, 0.12, 0], [x * 1.1, 0.5, 0.005], 0.07 * k, 0.1 * k);
       const risvolto = add(zona, new THREE.TorusGeometry(0.093 * k, 0.022, 12, 32), mat(c2), x * 1.1, 0.49, 0);
       risvolto.rotation.x = Math.PI / 2;
-      const sc = add(zona, new THREE.SphereGeometry(0.115, 24, 16), mat('#15151c', 0.35), x * 1.25, 0.085, 0.07);
+      const sc = add(zona, new THREE.SphereGeometry(0.115, 24, 16), mat(a.scarpini, 0.35), x * 1.25, 0.085, 0.07);
       sc.scale.set(0.8, 0.68, 1.6);
-      const suola = add(zona, new THREE.SphereGeometry(0.115, 24, 12), mat('#ffffff', 0.5), x * 1.25, 0.045, 0.07);
+      const suola = add(zona, new THREE.SphereGeometry(0.115, 24, 12), mat(a.scarpini === '#ffffff' ? '#15151c' : '#ffffff', 0.5), x * 1.25, 0.045, 0.07);
       suola.scale.set(0.84, 0.36, 1.64);
-      add(zona, new THREE.CylinderGeometry(0.17 * k, 0.185 * k, 0.32, 28), mat(c2), x * 1.02, 0.88, 0);
+      add(zona, new THREE.CylinderGeometry(0.17 * k, 0.185 * k, 0.32, 28), mat(calzoncini), x * 1.02, 0.88, 0);
     }
 
     // Busto: un profilo ruotato, con maglia disegnata sopra.
@@ -87,11 +84,18 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
       new THREE.MeshStandardMaterial({ map: maglia(a, numero, nome), roughness: 0.8, side: THREE.DoubleSide }), 0, 0.98, 0);
     busto.scale.z = 0.72;
     for (const s of [-1, 1]) {
-      const m = mat(a.maglia === 'strisce' ? c2 : c1), p = mat(a.pelle);
+      const m = mat(a.maglia === 'strisce' ? c2 : c1), p = mat(a.pelle), lunga = a.maniche === 'lunghe', br = lunga ? m : p, g = lunga ? 0.014 : 0;
       arto('altro', m, [s * 0.4 * k, 1.36, 0], [s * 0.27 * k, 1.57, 0], 0.105, 0.115);
-      arto('altro', p, [s * 0.455 * k, 1.13, 0.03], [s * 0.4 * k, 1.36, 0], 0.062, 0.075);
-      arto('altro', p, [s * 0.44 * k, 0.94, 0.12], [s * 0.455 * k, 1.13, 0.03], 0.05, 0.062);
-      add('altro', new THREE.SphereGeometry(0.078, 20, 16), p, s * 0.44 * k, 0.9, 0.14).scale.set(0.8, 1.1, 1);
+      arto('altro', br, [s * 0.455 * k, 1.13, 0.03], [s * 0.4 * k, 1.36, 0], 0.062 + g, 0.075 + g);
+      arto('altro', br, [s * 0.44 * k, 0.94, 0.12], [s * 0.455 * k, 1.13, 0.03], 0.05 + g, 0.062 + g);
+      const guanti = a.guanti === 'si';
+      add('altro', new THREE.SphereGeometry(guanti ? 0.092 : 0.078, 20, 16), guanti ? mat('#2b2f3a', 0.9) : p, s * 0.44 * k, 0.9, 0.14).scale.set(0.8, 1.1, 1);
+      // La fascia da capitano va sul braccio sinistro.
+      if (a.capitano === 'si' && s === 1) {
+        const f = arto('altro', mat(c1 === '#ffd21f' ? '#d3202f' : '#ffd21f'), [0.372 * k, 1.405, 0], [0.33 * k, 1.473, 0], 0.119, 0.121);
+        zone.altro.pop().removeFromParent(); // senza la punta arrotondata
+        f.material.side = THREE.DoubleSide;
+      }
     }
     const colletto = add('altro', new THREE.TorusGeometry(0.115, 0.026, 12, 32), mat(c2), 0, 1.69, 0);
     colletto.rotation.x = Math.PI / 2;
@@ -102,26 +106,18 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     perno.add(t);
     const pelle = mat(a.pelle, 0.65), pelo = mat(a.coloreCapelli, 0.95);
     add('testa', new THREE.CylinderGeometry(0.095, 0.11, 0.2, 24), pelle, 0, -0.31, -0.01, t);
-    if (viso) {
-      add('testa', testaVera(), pelle, 0, 0, 0, t);
-      const m = add('testa', maschera(viso), new THREE.MeshStandardMaterial({ map: immagine, roughness: 0.75, vertexColors: true, transparent: true, side: THREE.DoubleSide }), 0, 0, 0, t);
-      m.castShadow = false;
-    } else {
-      add('testa', new THREE.SphereGeometry(0.27, 40, 32), pelle, 0, 0, 0, t).scale.set(0.93, 1.1, 0.97);
-      add('testa', new THREE.SphereGeometry(0.045, 20, 16), pelle, 0, -0.03, 0.27, t).scale.set(0.8, 1, 1);
-    }
+    add('testa', new THREE.SphereGeometry(0.27, 40, 32), pelle, 0, 0, 0, t).scale.set(0.93, 1.1, 0.97);
+    add('testa', new THREE.SphereGeometry(0.045, 20, 16), pelle, 0, -0.03, 0.27, t).scale.set(0.8, 1, 1);
     for (const s of [-1, 1]) {
       add('testa', new THREE.SphereGeometry(0.06, 16, 12), pelle, s * 0.25, -0.02, 0, t).scale.set(0.5, 1, 0.8);
-      if (viso) continue;
       add('testa', new THREE.SphereGeometry(0.043, 20, 16), mat('#ffffff', 0.3), s * 0.095, 0.045, 0.222, t).scale.set(1, 1.1, 0.6);
-      add('testa', new THREE.SphereGeometry(0.024, 16, 12), mat('#1b1412', 0.2), s * 0.092, 0.043, 0.245, t).scale.z = 0.5;
+      add('testa', new THREE.SphereGeometry(0.027, 20, 14), mat(a.occhi, 0.25), s * 0.092, 0.043, 0.24, t).scale.z = 0.5;
+      add('testa', new THREE.SphereGeometry(0.015, 16, 12), mat('#120d0b', 0.2), s * 0.0915, 0.043, 0.2505, t).scale.z = 0.4;
       const sop = add('testa', new THREE.CapsuleGeometry(0.013, 0.065, 6, 12), a.capelli === 'nessuno' ? mat('#4a3528') : pelo, s * 0.098, 0.118, 0.232, t);
       sop.rotation.set(0.2, 0, Math.PI / 2 - s * 0.14);
     }
-    if (!viso) {
-      const bocca = add('testa', new THREE.TorusGeometry(0.07, 0.011, 8, 24, Math.PI * 0.8), mat('#8c3a35'), 0, -0.075, 0.236, t);
-      bocca.rotation.set(-0.25, 0, Math.PI * 1.1);
-    }
+    const bocca = add('testa', new THREE.TorusGeometry(0.07, 0.011, 8, 24, Math.PI * 0.8), mat('#8c3a35'), 0, -0.075, 0.236, t);
+    bocca.rotation.set(-0.25, 0, Math.PI * 1.1);
 
     const calotta = (r, ang, incl, sy = 1.1) => {
       const o = add('testa', new THREE.SphereGeometry(r, 40, 24, 0, Math.PI * 2, 0, ang), pelo, 0, 0.012, -0.012, t);
@@ -130,7 +126,43 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
       o.rotation.x = incl;
       return o;
     };
-    if (a.capelli === 'rasati') calotta(0.276, 1.42, -0.42);
+    if (a.capelli === 'rasati' || a.capelli === 'cresta') calotta(0.283, 1.42, -0.42);
+    if (a.capelli === 'cresta') for (let i = 0; i <= 11; i++) {
+      // Dalla fronte alla nuca, più alta al centro.
+      const f = 1.02 + i * 0.17, h = 0.075 + 0.075 * Math.sin((i / 11) * Math.PI);
+      const c = add('testa', new THREE.CapsuleGeometry(0.034, h, 6, 12), pelo, 0, Math.sin(f) * 0.325, Math.cos(f) * 0.29, t);
+      c.rotation.x = Math.PI / 2 - f + 0.12;
+    }
+    if (a.capelli === 'coda') {
+      calotta(0.29, 1.5, -0.45);
+      const el = add('testa', new THREE.TorusGeometry(0.045, 0.018, 10, 20), mat(c1), 0, 0.17, -0.285, t);
+      el.rotation.x = -0.5;
+      const cd = arto('testa', pelo, [0, -0.2, -0.4], [0, 0.13, -0.37], 0.03, 0.068), pt = zone.testa.at(-1);
+      const nodo = add('testa', new THREE.SphereGeometry(0.06, 16, 12), pelo, 0, 0.16, -0.31, t);
+      nodo.scale.z = 1.3;
+      t.add(cd, pt);
+    }
+    if (a.capelli === 'treccine') {
+      calotta(0.283, 1.5, -0.45);
+      // Sette trecce aderenti, dalla fronte alla nuca, che poi scendono.
+      for (let j = -3; j <= 3; j++) {
+        const x = j * 0.074, l = Math.sqrt(1 - (x / 0.29) ** 2);
+        for (let i = 0; i < 24; i++) {
+          const f = 0.86 + i * 0.105;
+          if (f < Math.PI) add('testa', new THREE.SphereGeometry(0.03, 8, 6), pelo, x, Math.sin(f) * 0.31 * l + 0.012, Math.cos(f) * 0.285 * l - 0.012, t);
+          else add('testa', new THREE.SphereGeometry(0.03, 8, 6), pelo, x * 1.02, 0.012 - (f - Math.PI) * 0.6, -0.285 * l - 0.012, t);
+        }
+        for (let i = 0; i < 8; i++) add('testa', new THREE.SphereGeometry(0.03 - i * 0.0012, 8, 6), pelo, x * 1.02, -0.06 - i * 0.04, -0.285 * l - 0.012, t);
+      }
+    }
+    if (a.capelli === 'afro') {
+      const af = add('testa', new THREE.SphereGeometry(0.36, 40, 28), pelo, 0, 0.16, -0.1, t);
+      af.scale.set(1.06, 0.95, 0.88);
+      for (let i = 0; i < 260; i++) {
+        const y = 1 - (i / 259) * 2, r = Math.sqrt(1 - y * y), f = i * 2.39996;
+        add('testa', new THREE.SphereGeometry(0.045, 8, 6), pelo, Math.cos(f) * r * 0.37, 0.16 + y * 0.33, Math.sin(f) * r * 0.305 - 0.1, t);
+      }
+    }
     if (a.capelli === 'corti') {
       calotta(0.292, 1.5, -0.45);
       const ciuffo = add('testa', new THREE.SphereGeometry(0.14, 24, 16), pelo, 0.02, 0.245, 0.12, t);
@@ -153,7 +185,11 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
       const dietro = add('testa', new THREE.CylinderGeometry(0.283, 0.22, 0.42, 36, 1, true, Math.PI * 0.56, Math.PI * 0.88), pelo, 0, -0.13, -0.012, t);
       dietro.scale.x = 0.97;
     }
-    if (a.barba !== 'nessuna') {
+    if (a.barba === 'baffi') for (const s of [-1, 1]) {
+      const b = add('testa', new THREE.CapsuleGeometry(0.02, 0.06, 6, 12), pelo, s * 0.045, -0.083, 0.256, t);
+      b.rotation.set(0, s * 0.2, Math.PI / 2 - s * 0.22);
+    }
+    if (a.barba === 'piena' || a.barba === 'pizzetto') {
       const piena = a.barba === 'piena';
       // Un pezzo di guscio poco fuori dal viso, sotto la bocca. phi = 90° è davanti.
       const w = piena ? Math.PI * 1.05 : Math.PI * 0.26;
@@ -162,6 +198,24 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
       const baffi = add('testa', new THREE.CapsuleGeometry(0.016, 0.1, 6, 12), pelo, 0, -0.082, 0.262, t);
       baffi.rotation.z = Math.PI / 2;
       pelo.side = THREE.DoubleSide;
+    }
+
+    if (a.fascia === 'si') {
+      const f = add('testa', new THREE.SphereGeometry(a.capelli === 'afro' ? 0.325 : 0.3, 48, 6, 0, Math.PI * 2, 1.12, 0.17), mat(c1), 0, 0.012, -0.012, t);
+      f.scale.set(0.95, 1.1, 1);
+      f.rotation.x = -0.2;
+      f.material.side = THREE.DoubleSide;
+    }
+    if (a.occhiali === 'si') {
+      const m = mat('#15151c', 0.3);
+      for (const s of [-1, 1]) {
+        const l = add('testa', new THREE.TorusGeometry(0.062, 0.0095, 10, 32), m, s * 0.095, 0.042, 0.268, t);
+        l.rotation.y = s * 0.18;
+        const st = add('testa', new THREE.CylinderGeometry(0.008, 0.008, 0.27, 8), m, s * 0.202, 0.05, 0.142, t);
+        st.rotation.set(Math.PI / 2, 0, s * 0.36);
+      }
+      const po = add('testa', new THREE.CylinderGeometry(0.0085, 0.0085, 0.07, 8), m, 0, 0.05, 0.277, t);
+      po.rotation.z = Math.PI / 2;
     }
 
     // Pallone accanto al piede destro.
@@ -285,48 +339,6 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     },
     gira(a) { yaw = a; vel = 0; meta = null; chiedi(); },
   };
-}
-
-// Testa per il viso dalla foto: sotto è più squadrata di una sfera, così c'è una mandibola.
-const T = { a: 0.25, su: 0.295, giu: 0.325, c: 0.262 };
-const sezione = y => { const n = y < 0 ? 2.7 : 2; return Math.max(0, 1 - Math.abs(y / (y < 0 ? T.giu : T.su)) ** n) ** (1 / n); };
-// Quanto rientra la testa sotto la maschera (altrimenti coprirebbe le orbite degli occhi).
-const rientro = (x, y) => 0.055 * Math.max(0, Math.min(1, (1 - Math.hypot(x / 0.165, (y + 0.05) / 0.215)) / 0.22));
-function testaVera() {
-  const g = new THREE.SphereGeometry(1, 96, 72), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const v = p.getY(i), y = v * (v < 0 ? T.giu : T.su), r = Math.hypot(p.getX(i), p.getZ(i)) || 1, s = sezione(y);
-    const x = (p.getX(i) / r) * s * T.a, z = (p.getZ(i) / r) * s * T.c;
-    p.setXYZ(i, x, y, z > 0 ? z - rientro(x, y) : z);
-  }
-  g.computeVertexNormals();
-  return g;
-}
-// Il viso è una maschera appoggiata sulla testa, con il suo rilievo e il bordo sfumato.
-function maschera(viso) {
-  const H = 0.5, MENTO = -0.3, v = i => viso.punti[i] / SCALA;
-  const xy = Array.from({ length: N }, (_, i) => [v(i * 5), v(i * 5 + 1)]), bordo = daBordo(xy);
-  const pos = [], uv = [], col = [];
-  for (let i = 0; i < N; i++) {
-    const y = MENTO + xy[i][1] * H, s = sezione(y);
-    const x = Math.max(-0.985 * T.a * s, Math.min(0.985 * T.a * s, xy[i][0] * H));
-    const f = Math.min(1, bordo[i] / 0.09), w = f * f * (3 - 2 * f);
-    pos.push(x, y, T.c * Math.sqrt(Math.max(0, s * s - (x / T.a) ** 2)) + 0.006 + Math.max(-0.7 * rientro(x, y), v(i * 5 + 2) * H * w));
-    uv.push(v(i * 5 + 3), 1 - v(i * 5 + 4));
-    col.push(1, 1, 1, Math.min(1, bordo[i] / 0.07));
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-  g.setIndex(TRIANGOLI);
-  g.computeVertexNormals();
-  return g;
-}
-export async function caricaImmagine(src) {
-  const t = await new THREE.TextureLoader().loadAsync(src);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
 }
 
 function tela(w, h) {
