@@ -1,5 +1,7 @@
 // L'omino 3D, costruito con forme semplici. Guarda verso +z, quindi il suo destro è a -x.
 import * as THREE from '../vendor/three.module.js';
+import { TRIANGOLI } from './viso-triangoli.js';
+import { daBordo, N, SCALA } from './viso-geometria.js';
 
 const GIALLO = new THREE.Color('#ffb81f');
 const CORPO = { magro: 0.88, medio: 1, robusto: 1.16 };
@@ -37,7 +39,9 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     g.clear();
   }
 
-  function costruisci(a, numero, nome) {
+  function costruisci(a, numero, nome, viso, immagine) {
+    // Con il viso dalla foto, la pelle prende il colore della foto e la barba è già lì.
+    if (viso) a = { ...a, pelle: viso.pelle, barba: 'nessuna' };
     libera(perno);
     zone = { testa: [], destro: [], sinistro: [], altro: [] };
     const k = CORPO[a.corpo];
@@ -98,17 +102,26 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     perno.add(t);
     const pelle = mat(a.pelle, 0.65), pelo = mat(a.coloreCapelli, 0.95);
     add('testa', new THREE.CylinderGeometry(0.095, 0.11, 0.2, 24), pelle, 0, -0.31, -0.01, t);
-    add('testa', new THREE.SphereGeometry(0.27, 40, 32), pelle, 0, 0, 0, t).scale.set(0.93, 1.1, 0.97);
-    add('testa', new THREE.SphereGeometry(0.045, 20, 16), pelle, 0, -0.03, 0.27, t).scale.set(0.8, 1, 1);
+    if (viso) {
+      add('testa', testaVera(), pelle, 0, 0, 0, t);
+      const m = add('testa', maschera(viso), new THREE.MeshStandardMaterial({ map: immagine, roughness: 0.75, vertexColors: true, transparent: true, side: THREE.DoubleSide }), 0, 0, 0, t);
+      m.castShadow = false;
+    } else {
+      add('testa', new THREE.SphereGeometry(0.27, 40, 32), pelle, 0, 0, 0, t).scale.set(0.93, 1.1, 0.97);
+      add('testa', new THREE.SphereGeometry(0.045, 20, 16), pelle, 0, -0.03, 0.27, t).scale.set(0.8, 1, 1);
+    }
     for (const s of [-1, 1]) {
       add('testa', new THREE.SphereGeometry(0.06, 16, 12), pelle, s * 0.25, -0.02, 0, t).scale.set(0.5, 1, 0.8);
+      if (viso) continue;
       add('testa', new THREE.SphereGeometry(0.043, 20, 16), mat('#ffffff', 0.3), s * 0.095, 0.045, 0.222, t).scale.set(1, 1.1, 0.6);
       add('testa', new THREE.SphereGeometry(0.024, 16, 12), mat('#1b1412', 0.2), s * 0.092, 0.043, 0.245, t).scale.z = 0.5;
       const sop = add('testa', new THREE.CapsuleGeometry(0.013, 0.065, 6, 12), a.capelli === 'nessuno' ? mat('#4a3528') : pelo, s * 0.098, 0.118, 0.232, t);
       sop.rotation.set(0.2, 0, Math.PI / 2 - s * 0.14);
     }
-    const bocca = add('testa', new THREE.TorusGeometry(0.07, 0.011, 8, 24, Math.PI * 0.8), mat('#8c3a35'), 0, -0.075, 0.236, t);
-    bocca.rotation.set(-0.25, 0, Math.PI * 1.1);
+    if (!viso) {
+      const bocca = add('testa', new THREE.TorusGeometry(0.07, 0.011, 8, 24, Math.PI * 0.8), mat('#8c3a35'), 0, -0.075, 0.236, t);
+      bocca.rotation.set(-0.25, 0, Math.PI * 1.1);
+    }
 
     const calotta = (r, ang, incl, sy = 1.1) => {
       const o = add('testa', new THREE.SphereGeometry(r, 40, 24, 0, Math.PI * 2, 0, ang), pelo, 0, 0.012, -0.012, t);
@@ -272,6 +285,48 @@ export function creaOmino(canvas, { onTocco, onDisegno }) {
     },
     gira(a) { yaw = a; vel = 0; meta = null; chiedi(); },
   };
+}
+
+// Testa per il viso dalla foto: sotto è più squadrata di una sfera, così c'è una mandibola.
+const T = { a: 0.25, su: 0.295, giu: 0.325, c: 0.262 };
+const sezione = y => { const n = y < 0 ? 2.7 : 2; return Math.max(0, 1 - Math.abs(y / (y < 0 ? T.giu : T.su)) ** n) ** (1 / n); };
+// Quanto rientra la testa sotto la maschera (altrimenti coprirebbe le orbite degli occhi).
+const rientro = (x, y) => 0.055 * Math.max(0, Math.min(1, (1 - Math.hypot(x / 0.165, (y + 0.05) / 0.215)) / 0.22));
+function testaVera() {
+  const g = new THREE.SphereGeometry(1, 96, 72), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const v = p.getY(i), y = v * (v < 0 ? T.giu : T.su), r = Math.hypot(p.getX(i), p.getZ(i)) || 1, s = sezione(y);
+    const x = (p.getX(i) / r) * s * T.a, z = (p.getZ(i) / r) * s * T.c;
+    p.setXYZ(i, x, y, z > 0 ? z - rientro(x, y) : z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+// Il viso è una maschera appoggiata sulla testa, con il suo rilievo e il bordo sfumato.
+function maschera(viso) {
+  const H = 0.5, MENTO = -0.3, v = i => viso.punti[i] / SCALA;
+  const xy = Array.from({ length: N }, (_, i) => [v(i * 5), v(i * 5 + 1)]), bordo = daBordo(xy);
+  const pos = [], uv = [], col = [];
+  for (let i = 0; i < N; i++) {
+    const y = MENTO + xy[i][1] * H, s = sezione(y);
+    const x = Math.max(-0.985 * T.a * s, Math.min(0.985 * T.a * s, xy[i][0] * H));
+    const f = Math.min(1, bordo[i] / 0.09), w = f * f * (3 - 2 * f);
+    pos.push(x, y, T.c * Math.sqrt(Math.max(0, s * s - (x / T.a) ** 2)) + 0.006 + Math.max(-0.7 * rientro(x, y), v(i * 5 + 2) * H * w));
+    uv.push(v(i * 5 + 3), 1 - v(i * 5 + 4));
+    col.push(1, 1, 1, Math.min(1, bordo[i] / 0.07));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(TRIANGOLI);
+  g.computeVertexNormals();
+  return g;
+}
+export async function caricaImmagine(src) {
+  const t = await new THREE.TextureLoader().loadAsync(src);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 function tela(w, h) {

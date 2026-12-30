@@ -70,6 +70,7 @@ main>section{flex:1;display:flex;flex-direction:column}
 #aspetto fieldset{margin:12px 0 0}#aspetto :focus-visible{outline-color:var(--ink)}
 #aspetto .opz{display:flex;flex-wrap:wrap;gap:6px}
 #aspetto button{min-width:44px;min-height:44px;padding:6px 12px;border-color:#9aa1b3;font-size:15px}
+#aspetto button:disabled{opacity:.5;cursor:default}#viso-stato{font-size:15px;margin:8px 0 0}
 #aspetto button.tinta{padding:0;border-radius:50%;background:var(--t);border-color:#0003}
 #aspetto button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--giallo)}
 #aspetto button.tinta[aria-pressed=true]{background:var(--t);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink);border-color:#0003;margin:0 4px}

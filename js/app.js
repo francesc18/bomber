@@ -185,7 +185,9 @@ const TINTE = { '#0b5fd0': 'azzurro', '#d3202f': 'rosso', '#15151c': 'nero', '#f
   '#f6d3bd': 'molto chiara', '#e8b48f': 'chiara', '#cf9468': 'media', '#a86d45': 'olivastra', '#7a4a2d': 'scura', '#4c2d1e': 'molto scura',
   '#1d1613': 'neri', '#4a2d1c': 'castano scuro', '#8a5a2e': 'castano chiaro', '#d8ab5c': 'biondi', '#a8431f': 'rossi', '#b9b9b9': 'grigi' };
 function mostraAspetto() {
-  $('aspetto').replaceChildren(...Object.entries(S.ASPETTO).map(([k, valori]) => h('fieldset', {}, h('legend', { textContent: NOMI[k] }),
+  const v = stato.profilo.viso;
+  // Pelle e barba, con il viso dalla foto, arrivano già da lì.
+  $('aspetto').replaceChildren(pannelloViso(), ...Object.entries(S.ASPETTO).filter(([k]) => !(v && (k === 'pelle' || k === 'barba'))).map(([k, valori]) => h('fieldset', {}, h('legend', { textContent: NOMI[k] }),
     h('div', { className: 'opz' }, ...valori.map(v => {
       const tinta = v[0] === '#';
       const b = h('button', { type: 'button', id: `a-${k}-${v.replace('#', '')}`, className: tinta ? 'tinta' : '', textContent: tinta ? '' : v[0].toUpperCase() + v.slice(1),
@@ -199,21 +201,84 @@ function mostraAspetto() {
       return b;
     })))));
 }
-$('personalizza').onclick = () => {
-  const apre = $('aspetto').hidden;
+$('personalizza').onclick = () => apriAspetto($('aspetto').hidden);
+function apriAspetto(apre) {
   $('aspetto').hidden = !apre;
   $('personalizza').setAttribute('aria-expanded', apre);
   $('personalizza').textContent = apre ? 'Chiudi' : 'Personalizza l’omino';
   if (apre) omino?.fronte();
-};
-const rifai = () => omino?.costruisci(stato.profilo.aspetto, stato.profilo.numero, stato.profilo.nome);
-let caricato = false;
-// Il 3D pesa più del resto: si carica solo quando apri i progressi.
-async function caricaOmino() {
-  if (caricato) return;
-  caricato = true;
+}
+let giro = 0;
+async function rifai() {
+  if (!omino) return;
+  const p = stato.profilo, io = ++giro;
+  let img = null;
+  if (p.viso) try { img = await omino.caricaImmagine(p.viso.foto); } catch { /* resta l'omino disegnato */ }
+  if (io !== giro) return img?.dispose();
+  omino.costruisci(p.aspetto, p.numero, p.nome, img && p.viso, img);
+}
+
+/* Viso dalla foto */
+let lavora = false;
+function pannelloViso() {
+  const p = stato.profilo;
+  return h('fieldset', { id: 'viso' }, h('legend', { textContent: 'Viso dalla foto' }),
+    h('div', { className: 'opz' },
+      ...(p.foto ? [h('button', { type: 'button', id: 'viso-figurina', disabled: lavora, textContent: 'Usa la foto della figurina', onclick: () => mettiViso(p.foto) })] : []),
+      h('button', { type: 'button', id: 'viso-scegli', disabled: lavora, textContent: p.foto || p.viso ? 'Scegli un’altra foto' : 'Scegli una foto', onclick: () => $('file-viso').click() }),
+      ...(p.viso ? [h('button', { type: 'button', id: 'viso-togli', disabled: lavora, textContent: 'Togli il viso', onclick: togliViso })] : [])),
+    h('p', { id: 'viso-stato', role: 'status', textContent: lavora ? 'Cerco il viso… La prima volta scarico circa 14 MB, può volerci un po’.'
+      : p.viso ? 'Pelle e barba arrivano dalla foto. I capelli li scegli qui sotto.'
+      : 'Funziona meglio con una foto di fronte, senza occhiali da sole o cappello. La foto resta su questo telefono.' }));
+}
+async function mettiViso(src) {
+  if (lavora) return;
+  lavora = true;
+  mostraAspetto();
   try {
-    const { creaOmino } = await import('./omino.js');
+    const { preparaViso, ErroreViso } = await import('./viso.js').catch(e => { console.error(e); throw new Error('rete'); });
+    let r;
+    try { r = await preparaViso(src); } catch (e) {
+      if (e instanceof ErroreViso) return avvisa(e.message);
+      throw e;
+    }
+    const { piu, ...viso } = r, prima = stato.profilo.viso;
+    stato.profilo.viso = viso;
+    if (!registra()) { stato.profilo.viso = prima; return; }
+    await rifai();
+    omino?.fronte();
+    $('omino').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    avvisa(piu ? 'Fatto. Nella foto ci sono più persone: ho preso il viso più grande.' : 'Fatto: ora l’omino ha il viso della foto.');
+  } catch (e) {
+    console.error(e);
+    avvisa('Non sono riuscito a caricare il riconoscimento del viso. Controlla la connessione e riprova.');
+  } finally { lavora = false; mostraAspetto(); }
+}
+function togliViso() {
+  const v = stato.profilo.viso;
+  stato.profilo.viso = null;
+  registra(); rifai(); mostraAspetto();
+  avvisa('Viso tolto.', () => { stato.profilo.viso = v; registra(); rifai(); mostraAspetto(); });
+}
+$('file-viso').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try { await mettiViso(url); } finally { URL.revokeObjectURL(url); }
+};
+$('foto-omino').onclick = async () => {
+  location.hash = 'progressi';
+  await caricaOmino();
+  apriAspetto(true);
+  mettiViso(stato.profilo.foto);
+};
+let caricato;
+// Il 3D pesa più del resto: si carica solo quando apri i progressi.
+const caricaOmino = () => (caricato ??= avvia3d());
+async function avvia3d() {
+  try {
+    const { creaOmino, caricaImmagine } = await import('./omino.js');
     await document.fonts.load('800 40px "Barlow Condensed"').catch(() => {});
     omino = creaOmino($('omino'), {
       onTocco: id => scegli(id),
@@ -223,7 +288,8 @@ async function caricaOmino() {
         f.style.transform = `translate(${px}px,${Math.max(0, y - f.offsetHeight / 2)}px)`;
       },
     });
-    rifai();
+    omino.caricaImmagine = caricaImmagine;
+    await rifai();
     mostraZona();
   } catch (e) {
     console.error(e);
@@ -244,7 +310,7 @@ function mostraCarta() {
   $('c-gol').textContent = t.gol;
   $('c-assist').textContent = t.assist;
   const f = $('foto');
-  f.hidden = $('togli-foto').hidden = $('zoom-riga').hidden = !p.foto;
+  f.hidden = $('togli-foto').hidden = $('foto-omino').hidden = $('zoom-riga').hidden = !p.foto;
   $('sagoma').toggleAttribute('hidden', !!p.foto);
   $('aiuto-foto').textContent = (p.foto ? 'Trascina la foto sulla figurina per spostarla. ' : '') + 'La foto resta su questo telefono e non viene inviata a nessuno.';
   if (p.foto && f.src !== p.foto) f.src = p.foto;
@@ -287,15 +353,15 @@ $('file-foto').onchange = async e => {
     const prima = { ...stato.profilo };
     Object.assign(stato.profilo, { foto: c.toDataURL('image/jpeg', 0.85), fotoX: 50, fotoY: 30, fotoZoom: 1 });
     if (!registra()) Object.assign(stato.profilo, prima);
-    mostraCarta();
+    mostraCarta(); mostraAspetto();
   } catch { avvisa('Non riesco a leggere questa immagine. Prova con una foto JPG o PNG.'); }
   finally { URL.revokeObjectURL(url); }
 };
 $('togli-foto').onclick = () => {
   const { foto, fotoX, fotoY, fotoZoom } = stato.profilo;
   stato.profilo.foto = null;
-  registra(); mostraCarta();
-  avvisa('Foto tolta.', () => { Object.assign(stato.profilo, { foto, fotoX, fotoY, fotoZoom }); registra(); mostraCarta(); });
+  registra(); mostraCarta(); mostraAspetto();
+  avvisa('Foto tolta.', () => { Object.assign(stato.profilo, { foto, fotoX, fotoY, fotoZoom }); registra(); mostraCarta(); mostraAspetto(); });
 };
 $('zoom').oninput = e => { stato.profilo.fotoZoom = Number(e.target.value); mostraCarta(); };
 $('zoom').onchange = registra;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Bomber</title>
-<meta name="claude:search" content="App in italiano per segnare le proprie partite di calcio: gol di destro, sinistro, testa, assist e risultato. Mostra i gol su un omino 3D da girare e toccare, grafici a linee, barre e torta, e una figurina da album con la propria foto. Diario del calciatore, contagol, statistiche di calcio.">
+<meta name="claude:search" content="App in italiano per segnare le proprie partite di calcio: gol di destro, sinistro, testa, assist e risultato. Mostra i gol su un omino 3D da girare e toccare, anche con il proprio viso preso da una foto, grafici a linee, barre e torta, e una figurina da album con la propria foto. Diario del calciatore, contagol, statistiche di calcio.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b5fd0">
 <meta name="description" content="Tieni traccia delle tue partite e dei tuoi gol.">
@@ -57,6 +57,7 @@
       <p id="frase" aria-live="polite"></p>
       <div id="zone" role="group" aria-label="Gol per tipo"></div>
       <button id="personalizza" type="button" aria-expanded="false" aria-controls="aspetto">Personalizza l’omino</button>
+      <input id="file-viso" type="file" accept="image/*" hidden>
       <div id="aspetto" hidden></div>
     </div>
     <div class="foglio">
@@ -87,7 +88,7 @@
     <div class="foglio">
       <h2>La tua figurina</h2>
       <p id="aiuto-foto">La foto resta su questo telefono e non viene inviata a nessuno.</p>
-      <div class="riga"><label class="bottone" for="file-foto">Scegli una foto</label><input id="file-foto" type="file" accept="image/*" class="nascosto"><button id="togli-foto" type="button" hidden>Togli la foto</button></div>
+      <div class="riga"><label class="bottone" for="file-foto">Scegli una foto</label><input id="file-foto" type="file" accept="image/*" class="nascosto"><button id="foto-omino" type="button" hidden>Usa il viso per l’omino</button><button id="togli-foto" type="button" hidden>Togli la foto</button></div>
       <label id="zoom-riga" hidden>Ingrandimento <input id="zoom" type="range" min="1" max="4" step="0.05"></label>
       <form id="profilo" autocomplete="off">
         <label>Nome <input id="p-nome" maxlength="24"></label>
@@ -105,7 +106,7 @@
       <p id="ultimo-backup"></p>
       <div class="riga"><button id="esporta" class="forte" type="button">Esporta backup</button>
       <label class="bottone" for="file-backup">Importa backup</label><input id="file-backup" type="file" accept=".json,application/json" class="nascosto"></div>
-      <p>Il file contiene anche la tua foto: conservalo in un posto tuo.</p>
+      <p>Il file contiene anche la tua foto e il viso dell’omino: conservalo in un posto tuo.</p>
       <h2>Ricomincia da zero</h2>
       <p>Cancella tutte le partite, il profilo e la foto da questo telefono.</p>
       <button id="cancella-tutto" type="button">Cancella tutto</button>

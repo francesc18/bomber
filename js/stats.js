@@ -107,6 +107,12 @@ export const ASPETTO = {
   colore1: ['#0b5fd0', '#d3202f', '#15151c', '#ffffff', '#ffd21f', '#148a45', '#6b2a8c', '#7fc4f2'],
   colore2: ['#ffffff', '#15151c', '#0b5fd0', '#d3202f', '#ffd21f', '#148a45', '#6b2a8c', '#7fc4f2'],
 };
+const FOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+function pulisciViso(v) {
+  if (!v || typeof v.foto !== 'string' || !FOTO.test(v.foto) || !/^#[0-9a-f]{6}$/.test(v.pelle)) return null;
+  if (!Array.isArray(v.punti) || v.punti.length !== 468 * 5 || !v.punti.every(n => Number.isInteger(n) && Math.abs(n) <= 30000)) return null;
+  return { foto: v.foto, punti: v.punti, pelle: v.pelle };
+}
 export const RUOLI = ['Portiere', 'Difensore', 'Centrocampista', 'Attaccante'];
 export function pulisciProfilo(p) {
   p = p && typeof p === 'object' ? p : {};
@@ -117,7 +123,8 @@ export function pulisciProfilo(p) {
     nome: testo(p.nome, 24), squadra: testo(p.squadra, 30),
     ruolo: RUOLI.includes(p.ruolo) ? p.ruolo : 'Attaccante',
     numero: Number.isInteger(p.numero) && p.numero >= 1 && p.numero <= 99 ? p.numero : 9,
-    foto: typeof p.foto === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.foto) ? p.foto : null,
+    foto: typeof p.foto === 'string' && FOTO.test(p.foto) ? p.foto : null,
+    viso: pulisciViso(p.viso),
     fotoX: perc(p.fotoX, 50), fotoY: perc(p.fotoY, 30),
     fotoZoom: Number.isFinite(p.fotoZoom) && p.fotoZoom >= 1 && p.fotoZoom <= 4 ? p.fotoZoom : 1,
     aspetto: Object.fromEntries(Object.entries(ASPETTO).map(([k, v]) => [k, v.includes(a[k]) ? a[k] : v[def[k] ?? 0]])),
